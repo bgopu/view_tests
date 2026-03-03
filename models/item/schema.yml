@@ -1,0 +1,594 @@
+version: 2
+
+models:
+  # ====================================
+  # VIEW: Intel Corporate Material Plant
+  # Domain: Item | Zone: CP | Release: R3
+  # Path: cp_master_data.item_cp.intelcorporate_material_plant
+  # Source: cp_enterprise_general.sap_ecc_ingest.marc (SAP ECC ingest → MARC table)
+  # ====================================
+  - name: intelcorporate_material_plant
+    description: |
+      Intel Corporate Material Plant
+      Contains plant-level material/item planning, MRP, procurement, and production attributes
+    tests:
+      - expect_columns_to_exist:
+          arguments:
+            column_list:
+              - client_id
+              - plant_cd
+              - item_id
+              - item_non_leading_zero_id
+              - alternative_bill_of_material_cd
+              - advanced_planning_and_optimization_cd
+              - assembly_scrap_shrinkage_pct
+              - automated_reset_forecast_ind
+              - automatically_generate_purchase_order_ind
+              - availability_check_group_cd
+              - backward_consumption_day_nbr
+              - batch_management_ind
+              - batch_management_requirement_ind
+              - bulk_item_ind
+              - component_scrap_pct
+              - consumption_mode_cd
+              - cost_variance_calculated_cd
+              - coverage_profile_range_cd
+              - current_period_nbr
+              - current_period_year_nbr
+              - cycle_count_fix_ind
+              - cycle_count_method_cd
+              - default_storage_location_external_procurement_id
+              - dependent_requirement_cd
+              - do_not_cost_ind
+              - forward_consumption_day_nbr
+              - history_period_before_last_ind
+              - item_plant_status_cd
+              - load_grouping_cd
+              - make_buy_cd
+              - maximum_shelf_life_period_nbr
+              - maximum_shelf_life_period_unit_of_measure_cd
+              - material_resource_planning_area_exists_ind
+              - material_resource_planning_controller_cd
+              - material_resource_planning_dependent_requirement_cd
+              - material_resource_planning_group_cd
+              - material_resource_planning_type_cd
+              - order_rounding_nbr
+              - period_cd
+              - planning_strategy_group_cd
+              - planning_time_fence_day_cnt
+              - plant_level_item_delete_ind
+              - procurement_lead_time_day_cnt
+              - production_issuing_storage_location_cd
+              - production_order_backflush_cd
+              - production_scheduler_id
+              - production_version_exists_ind
+              - production_work_day_cnt
+              - profit_center_cd
+              - purchase_group_cd
+              - quality_management_control_id
+              - quality_management_inspection_setup_exists_ind
+              - quota_arrangement_cd
+              - receipt_process_time_day_cnt
+              - repetitive_manufacturing_ind
+              - repetitive_manufacturing_profile_cd
+              - replenishment_leadtime_day_cnt
+              - scheduling_margin_float_id
+              - serial_number_profile_cd
+              - source_list_requirement_ind
+              - special_procurement_type_cd
+              - warehouse_issuing_unit_of_measure_cd
+              - warehouse_service_level_pct
+              - material_deletion_ind
+              - stock_determination_group_cd
+              - material_plant_extension_completion_dtm
+              - bill_of_material_extension_completion_dtm
+              - material_maintenance_status_cd
+              - inventory_class_cd
+              - material_variant_configuration_internal_nbr
+              - configurable_material_cd
+              - critical_part_ind
+              - safety_time_in_day_cnt
+              - supply_demand_minimum_lot_size_qty
+              - supply_demand_fixed_lot_size_qty
+              - fixed_lot_size_qty
+              - maximum_lot_size_qty
+              - minimum_lot_size_qty
+              - reorder_point_qty
+              - safety_stock_qty
+              - costing_lot_size_qty
+              - change_dtm
+              - delete_ind
+      - no_duplicates:
+          name: duplicate_check_intelcorporate_material_plant
+          # Natural key: item + plant combination must be unique
+          meta:
+            description: "Duplicate check: item_id + plant_cd must be unique"
+            test_category: duplicate_check
+          arguments:
+            column_list:
+              - item_id
+              - plant_cd
+      - source_count_matches:
+          name: count_check_intelcorporate_material_plant
+          # View: cp_master_data.item_cp.intelcorporate_material_plant
+          # Test: Count check between source and target
+          # Ingest lineage: MARC (SAP ECC ingest) → cp_enterprise_general.sap_ecc_ingest.marc → item_cp
+          meta:
+            description: "Count check between source and target: sap_ecc_ingest.marc row count must match intelcorporate_material_plant"
+            test_category: count_check
+          arguments:
+            source_schema: "cp_enterprise_general.sap_ecc_ingest"
+            source_table: "marc"
+    meta:
+      domain: Item
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.item_cp.intelcorporate_material_plant
+
+    columns:
+      - name: client_id
+        description: "SAP client identifier"
+        data_type: string
+
+      - name: plant_cd
+        description: "Plant code (primary key)"
+        data_type: string
+        tests:
+          - not_null
+
+      - name: item_id
+        description: "Material / item identifier (primary key)"
+        data_type: string
+        tests:
+          - not_null
+
+      - name: item_non_leading_zero_id
+        description: "Material number without leading zeros"
+        data_type: string
+
+      - name: alternative_bill_of_material_cd
+        description: "Alternative bill of material code"
+        data_type: string
+
+      - name: advanced_planning_and_optimization_cd
+        description: "Advanced planning and optimization code"
+        data_type: string
+
+      - name: assembly_scrap_shrinkage_pct
+        description: "Assembly scrap / shrinkage percentage"
+        data_type: decimal(5,2)
+
+      - name: automated_reset_forecast_ind
+        description: "Automated reset forecast indicator"
+        data_type: string
+
+      - name: automatically_generate_purchase_order_ind
+        description: "Automatically generate purchase order indicator"
+        data_type: string
+
+      - name: availability_check_group_cd
+        description: "Availability check group code"
+        data_type: string
+
+      - name: backward_consumption_day_nbr
+        description: "Backward consumption period in days"
+        data_type: string
+
+      - name: batch_management_ind
+        description: "Batch management indicator"
+        data_type: string
+
+      - name: batch_management_requirement_ind
+        description: "Batch management requirement indicator"
+        data_type: string
+
+      - name: bulk_item_ind
+        description: "Bulk item indicator"
+        data_type: string
+
+      - name: component_scrap_pct
+        description: "Component scrap percentage"
+        data_type: decimal(5,2)
+
+      - name: consumption_mode_cd
+        description: "Consumption mode code"
+        data_type: string
+
+      - name: cost_variance_calculated_cd
+        description: "Cost variance calculated code"
+        data_type: string
+
+      - name: coverage_profile_range_cd
+        description: "Range of coverage profile code"
+        data_type: string
+
+      - name: current_period_nbr
+        description: "Current period number"
+        data_type: string
+
+      - name: current_period_year_nbr
+        description: "Current period year number"
+        data_type: string
+
+      - name: cycle_count_fix_ind
+        description: "Cycle count fix indicator"
+        data_type: string
+
+      - name: cycle_count_method_cd
+        description: "Cycle count method code (ABC indicator)"
+        data_type: string
+
+      - name: default_storage_location_external_procurement_id
+        description: "Default storage location for external procurement"
+        data_type: string
+
+      - name: dependent_requirement_cd
+        description: "Dependent requirement code"
+        data_type: string
+
+      - name: do_not_cost_ind
+        description: "Do not cost indicator"
+        data_type: string
+
+      - name: forward_consumption_day_nbr
+        description: "Forward consumption period in days"
+        data_type: string
+
+      - name: history_period_before_last_ind
+        description: "History period before last indicator"
+        data_type: string
+
+      - name: item_plant_status_cd
+        description: "Item / material plant status code"
+        data_type: string
+
+      - name: load_grouping_cd
+        description: "Loading group code"
+        data_type: string
+
+      - name: make_buy_cd
+        description: "Make / buy code (procurement type)"
+        data_type: string
+
+      - name: maximum_shelf_life_period_nbr
+        description: "Maximum shelf life period number"
+        data_type: string
+
+      - name: maximum_shelf_life_period_unit_of_measure_cd
+        description: "Maximum shelf life period unit of measure code"
+        data_type: string
+
+      - name: material_resource_planning_area_exists_ind
+        description: "MRP area exists indicator"
+        data_type: string
+
+      - name: material_resource_planning_controller_cd
+        description: "MRP controller code"
+        data_type: string
+
+      - name: material_resource_planning_dependent_requirement_cd
+        description: "MRP dependent requirement code"
+        data_type: string
+
+      - name: material_resource_planning_group_cd
+        description: "MRP group code"
+        data_type: string
+
+      - name: material_resource_planning_type_cd
+        description: "MRP type code"
+        data_type: string
+
+      - name: order_rounding_nbr
+        description: "Order rounding value"
+        data_type: decimal(13,3)
+
+      - name: period_cd
+        description: "Period indicator code"
+        data_type: string
+
+      - name: planning_strategy_group_cd
+        description: "Planning strategy group code"
+        data_type: string
+
+      - name: planning_time_fence_day_cnt
+        description: "Planning time fence in days"
+        data_type: string
+
+      - name: plant_level_item_delete_ind
+        description: "Plant-level item deletion indicator"
+        data_type: string
+
+      - name: procurement_lead_time_day_cnt
+        description: "Procurement lead time in days"
+        data_type: integer
+
+      - name: production_issuing_storage_location_cd
+        description: "Production issuing storage location code"
+        data_type: string
+
+      - name: production_order_backflush_cd
+        description: "Production order backflush code"
+        data_type: string
+
+      - name: production_scheduler_id
+        description: "Production scheduler identifier"
+        data_type: string
+
+      - name: production_version_exists_ind
+        description: "Production version exists indicator"
+        data_type: string
+
+      - name: production_work_day_cnt
+        description: "In-house production time in work days"
+        data_type: integer
+
+      - name: profit_center_cd
+        description: "Profit center code"
+        data_type: string
+
+      - name: purchase_group_cd
+        description: "Purchasing group code"
+        data_type: string
+
+      - name: quality_management_control_id
+        description: "QM control key identifier"
+        data_type: string
+
+      - name: quality_management_inspection_setup_exists_ind
+        description: "QM inspection setup exists indicator"
+        data_type: string
+
+      - name: quota_arrangement_cd
+        description: "Quota arrangement usage code"
+        data_type: string
+
+      - name: receipt_process_time_day_cnt
+        description: "Goods receipt processing time in days"
+        data_type: integer
+
+      - name: repetitive_manufacturing_ind
+        description: "Repetitive manufacturing indicator"
+        data_type: string
+
+      - name: repetitive_manufacturing_profile_cd
+        description: "Repetitive manufacturing profile code"
+        data_type: string
+
+      - name: replenishment_leadtime_day_cnt
+        description: "Total replenishment lead time in days"
+        data_type: integer
+
+      - name: scheduling_margin_float_id
+        description: "Scheduling margin float key identifier"
+        data_type: string
+
+      - name: serial_number_profile_cd
+        description: "Serial number profile code"
+        data_type: string
+
+      - name: source_list_requirement_ind
+        description: "Source list requirement indicator"
+        data_type: string
+
+      - name: special_procurement_type_cd
+        description: "Special procurement type code"
+        data_type: string
+
+      - name: warehouse_issuing_unit_of_measure_cd
+        description: "Warehouse issuing unit of measure code"
+        data_type: string
+
+      - name: warehouse_service_level_pct
+        description: "Warehouse service level percentage"
+        data_type: decimal(3,1)
+
+      - name: material_deletion_ind
+        description: "Material deletion indicator"
+        data_type: string
+
+      - name: stock_determination_group_cd
+        description: "Stock determination group code"
+        data_type: string
+
+      - name: material_plant_extension_completion_dtm
+        description: "Material plant extension completion datetime"
+        data_type: timestamp
+
+      - name: bill_of_material_extension_completion_dtm
+        description: "BOM extension completion datetime"
+        data_type: timestamp
+
+      - name: material_maintenance_status_cd
+        description: "Material maintenance status code"
+        data_type: string
+
+      - name: material_consumption_indication_cd
+        description: "Inventory class code (material consumption indication — MAABC)"
+        data_type: string
+
+      - name: material_variant_configuration_internal_nbr
+        description: "Material variant configuration internal number"
+        data_type: string
+
+      - name: configurable_material_cd
+        description: "Configurable material code"
+        data_type: string
+
+      - name: critical_part_ind
+        description: "Critical part indicator"
+        data_type: string
+
+      - name: safety_time_in_day_cnt
+        description: "Safety time in days"
+        data_type: string
+
+      - name: supply_demand_minimum_lot_size_qty
+        description: "Supply/demand minimum lot size quantity (new column)"
+        data_type: integer
+
+      - name: supply_demand_fixed_lot_size_qty
+        description: "Supply/demand fixed lot size quantity (FIXLS)"
+        data_type: integer
+
+      - name: goods_receipt_processing_time_day_cnt
+        description: "Goods receipt processing time in days (WEBAZ — added Dec 2024)"
+        data_type: integer
+
+      - name: profile_serial_nbr
+        description: "Serial number profile (SERNP — added Dec 2024)"
+        data_type: string
+
+      - name: change_dtm
+        description: "Last changed datetime"
+        data_type: timestamp
+        tests:
+          - not_null
+
+      - name: delete_ind
+        description: "Logical delete indicator"
+        data_type: boolean
+
+  # ====================================
+  # VIEW: Intel Corporate Material Characteristic Value
+  # Domain: Item | Zone: CP | Release: R3
+  # Path: cp_master_data.item_cp.intelcorporate_material_characteristic_value
+  # ADO SQL: /transformation_sql_scripts/mditem/cp/intelcorporate_material_characteristic_value.sql (branch: main1)
+  # Source: UNION ALL of two AUSP sources:
+  #   1. cp_master_data.sap_mdg_s4_ingest.ausp + inob  (S4 MDG, klart='001')
+  #   2. cp_enterprise_general.sap_ecc_ingest.ausp      (ECC, klart='001')
+  # ====================================
+  - name: intelcorporate_material_characteristic_value
+    description: |
+      Intel Corporate Material Characteristic Value
+      Contains SAP classification system characteristic values assigned to materials
+      (AUSP — object characteristic values, joined with CABN/CAWNT for names/descriptions)
+    tests:
+      - expect_columns_to_exist:
+          arguments:
+            column_list:
+              - client_id
+              - item_id
+              - item_nonleading_zero_id
+              - characteristic_id
+              - characteristic_value_counter_nbr
+              - characteristic_nm
+              - internal_characteristic_master_cnt
+              - characteristic_value_txt
+              - characteristic_value_dsc
+              - floating_point_value_from_nbr
+              - floating_point_value_to_nbr
+              - change_dtm
+              - delete_ind
+              - source_system_nm
+      - no_duplicates:
+          name: duplicate_check_intelcorporate_material_characteristic_value
+          # Natural key: item + characteristic + counter combination must be unique
+          meta:
+            description: "Duplicate check: item_id + characteristic_id + characteristic_value_counter_nbr must be unique"
+            test_category: duplicate_check
+          arguments:
+            column_list:
+              - item_id
+              - characteristic_id
+              - characteristic_value_counter_nbr
+      - source_count_matches:
+          name: count_check_intelcorporate_material_characteristic_value
+          # View: cp_master_data.item_cp.intelcorporate_material_characteristic_value
+          # Test: Count check between source and target
+          # UNION ALL: S4 MDG ausp+inob (klart=001, S4 MDG items) + ECC ausp (klart=001, ECC items)
+          meta:
+            description: "Count check: sum of DISTINCT rows from S4 MDG and ECC AUSP sources must match intelcorporate_material_characteristic_value"
+            test_category: count_check
+          arguments:
+            source_count_sql: |
+              SELECT
+                (
+                  SELECT COUNT(DISTINCT ausp.mandt, inob.objek, ausp.atinn, ausp.atzhl)
+                  FROM cp_master_data.sap_mdg_s4_ingest.ausp AS ausp
+                  INNER JOIN cp_master_data.sap_mdg_s4_ingest.inob inob
+                    ON ausp.mandt = inob.mandt
+                    AND ausp.objek = inob.cuobj
+                    AND ausp.klart = inob.klart
+                    AND inob.objek IN (SELECT item_id FROM cp_master_data.item_cp.intelcorporate_material_detail WHERE source_system_nm = 'S4 MDG')
+                  WHERE ausp.klart = '001'
+                )
+                +
+                (
+                  SELECT COUNT(DISTINCT ausp.mandt, ausp.objek, ausp.atinn, ausp.atzhl)
+                  FROM cp_enterprise_general.sap_ecc_ingest.ausp AS ausp
+                  WHERE ausp.klart = '001'
+                  AND ausp.objek IN (SELECT item_id FROM cp_master_data.item_cp.intelcorporate_material_detail WHERE source_system_nm = 'ECC')
+                )
+              AS source_row_count
+    meta:
+      domain: Item
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.item_cp.intelcorporate_material_characteristic_value
+
+    columns:
+      - name: client_id
+        description: "SAP client identifier (MANDT)"
+        data_type: string
+
+      - name: item_id
+        description: "Material / item identifier (OBJEK — object key in AUSP)"
+        data_type: string
+        tests:
+          - not_null
+
+      - name: item_nonleading_zero_id
+        description: "Material number without leading zeros (derived)"
+        data_type: string
+
+      - name: characteristic_id
+        description: "Internal characteristic identifier (ATINN)"
+        data_type: string
+        tests:
+          - not_null
+
+      - name: characteristic_value_counter_nbr
+        description: "Characteristic value counter number (ATZHL)"
+        data_type: string
+        tests:
+          - not_null
+
+      - name: characteristic_nm
+        description: "Characteristic name (ATNAM from CABN)"
+        data_type: string
+
+      - name: internal_characteristic_master_cnt
+        description: "Internal characteristic master counter (ADZHL)"
+        data_type: string
+
+      - name: characteristic_value_txt
+        description: "Characteristic value text (ATWRT)"
+        data_type: string
+
+      - name: characteristic_value_dsc
+        description: "Characteristic value description (ATWTB from CAWNT)"
+        data_type: string
+
+      - name: floating_point_value_from_nbr
+        description: "Floating point value from number (ATFLV)"
+        data_type: string
+
+      - name: floating_point_value_to_nbr
+        description: "Floating point value to number (ATFLB)"
+        data_type: string
+
+      - name: change_dtm
+        description: "Last changed datetime (greatest of AUSP/INOB/CABN/CAWN/CAWNT ingest timestamps)"
+        data_type: timestamp
+        tests:
+          - not_null
+
+      - name: delete_ind
+        description: "Logical delete indicator (TRUE if ausp or inob odq_changemode = 'D')"
+        data_type: boolean
+
+      - name: source_system_nm
+        description: "Source system name — 'S4 MDG' or 'ECC' (derived)"
+        data_type: string

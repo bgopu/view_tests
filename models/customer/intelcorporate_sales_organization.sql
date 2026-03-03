@@ -1,0 +1,2 @@
+{{ config(materialized='view', schema='customer_cp') }}
+SELECT * FROM cp_master_data.customer_cp.intelcorporate_sales_organization

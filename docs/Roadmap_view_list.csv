@@ -1,0 +1,229 @@
+﻿Domain,Release,Legacy or IAO,Zone,API / View
+Supplier,R3,IAO,CP,Intel Corporate Supplier Business Organization Name
+Supplier,R3,IAO,CP,Intel Corporate Supplier Certification Detail
+Supplier,R3,IAO,CP,Intel Corporate Supplier Electronic Address Detail
+Supplier,R3,IAO,CP,Intel Corporate Supplier Hierarchy
+Supplier,R3,IAO,CP,Intel Corporate Supplier Integrated Hierarchy
+Supplier,R3,IAO,CP,Intel Corporate Supplier Physical Address Detail
+Location,R3,IAO,CP,Intel Corporate Plant (R3)
+Supplier,R3,IAO,CP,Intel Corporate Supplier Block Detail
+Supplier,R3,IAO,CP,Intel Corporate Supplier Contact Role Association
+Supplier,R3,IAO,CP,Intel Corporate Supplier Contacts Consolidated
+Supplier,R3,IAO,CP,Intel Corporate Supplier Intel Contact Role Association
+Supplier,R3,IAO,CP,Intel Corporate Supplier Purchase Organization Detail
+Supplier,R3,IAO,CP,Intel Corporate Supplier Purchase Organization Remit To Partner
+Supplier,R3,IAO,CP,Intel Corporate Supplier Procurement Ordering Method Association
+Commodity,R3,IAO,IF,Intel Foundry Commodity Detail
+Commodity,R3,IAO,IF,Intel Foundry Commodity Hierarchy
+Commodity,R3,IAO,IF,Intel Foundry Commodity Lifecycle Data Status
+Calendar,R3,IAO,IF,Intel Foundry Finance Calendar Day Work Week
+Supplier,R3,IAO,IF,Intel Foundry Physical Address Usage Location Association
+Location,R3,IAO,IF,Intel Foundry Plant
+Commodity,R3,IAO,IF,Intel Foundry Spends Category Details
+Supplier,R3,IAO,IF,Intel Foundry Supplier
+Supplier,R3,IAO,IF,Intel Foundry Supplier Activity Association
+Supplier,R3,IAO,IF,Intel Foundry Supplier Block Detail
+Supplier,R3,IAO,IF,Intel Foundry Supplier Business Organization Name
+Supplier,R3,IAO,IF,Intel Foundry Supplier Certification Detail
+Supplier,R3,IAO,IF,Intel Foundry Supplier Detail
+Supplier,R3,IAO,IF,Intel Foundry Supplier Diversity Program Association Detail
+Supplier,R3,IAO,IF,Intel Foundry Supplier Electronic Address Detail
+Supplier,R3,IAO,IF,Intel Foundry Supplier Hierarchy
+Supplier,R3,IAO,IF,Intel Foundry Supplier Hierarchy Pair
+Supplier,R3,IAO,IF,Intel Foundry Supplier Identifier Application Cross Reference
+Supplier,R3,IAO,IF,Intel Foundry Supplier Integrated Hierarchy
+Supplier,R3,IAO,IF,Intel Foundry Supplier Intel Company Association Detail
+Supplier,R3,IAO,IF,Intel Foundry Supplier Lifecycle Status
+Supplier,R3,IAO,IF,Intel Foundry Supplier Segmentation Detail
+Supplier,R3,IAO,IF,Intel Foundry Supplier Standard Carrier Alpha Code Identifier
+Location,R3,IAO,IP,Intel Products Country Detail
+Location,R3,IAO,IP,Intel Products Country Sub Division (Region)
+Customer,R3,IAO,IP,Intel Products Direct Customer Company Code
+Customer,R3,IAO,IP,Intel Products Direct Customer Details
+Customer,R3,IAO,IP,Intel Products Direct Customer Partner Business Organization
+Customer,R3,IAO,IP,Intel Products Direct Customer Profile
+Customer,R3,IAO,IP,Intel Products Direct Customer Sales Area Association
+Customer,R3,IAO,IP,Intel Products Distribution Channel
+Calendar,R3,IAO,IP,Intel Products Holiday Calendar
+Location,R3,IAO,IP,Intel Products Intel Site
+Location,R3,IAO,IP,Intel Products Plant
+Customer,R3,IAO,IP,Intel Products Sales Organization
+Supplier,R3,IAO,IP,Intel Products Supplier Physical Address Detail
+Commodity,R3,IAO,CP,Intel Corporate Commodity Detail
+Commodity,R3,IAO,CP,Intel Corporate Commodity Lifecycle Data Status
+Location,R3,IAO,CP,Intel Corporate Shipping Point Detail
+Location,R3,IAO,CP,Intel Corporate Storage Location
+Location,R3,IAO,IF,Intel Foundry Geography Hierarchy
+Location,R3,IAO,IF,Intel Foundry Shipping Point Detail
+Location,R3,IAO,IF,Intel Foundry Storage Location
+Commodity,R3,IAO,IP,Intel Products Commodity Detail
+Commodity,R3,IAO,IP,Intel Products Commodity Hierarchy
+Commodity,R3,IAO,IP,Intel Products Commodity Lifecycle Data Status
+Location,R3,IAO,IP,Intel Products Geography Hierarchy
+Supplier,R3,IAO,IP,Intel Products Physical Address Usage Location Association
+Location,R3,IAO,IP,Intel Products Plant Code Mapping
+Location,R3,IAO,IP,Intel Products Plant Manufacturing Location Mapping
+Location,R3,IAO,IP,Intel Products Shipping Point Detail
+Commodity,R3,IAO,IP,Intel Products Spends Category Details
+Location,R3,IAO,IP,Intel Products Storage Location
+Supplier,R3,IAO,IP,Intel Products Supplier
+Supplier,R3,IAO,IP,Intel Products Supplier Activity Association
+Supplier,R3,IAO,IP,Intel Products Supplier Business Organization Name
+Supplier,R3,IAO,IP,Intel Products Supplier Certification Detail
+Supplier,R3,IAO,IP,Intel Products Supplier Detail
+Supplier,R3,IAO,IP,Intel Products Supplier Hierarchy
+Supplier,R3,IAO,IP,Intel Products Supplier Lifecycle Status
+Supplier,R3,IAO,IP,Intel Products Supplier Name Address Lifecycle Detail
+Supplier,R3,IAO,CP,Intel Corporate Supplier
+Customer,R3,IAO,IP,Intel Products Customer Supply Chain Planning Hierarchy
+Customer,R3,IAO,IP,Intel Products Sales Organization Sub Geography Association
+Customer,R3,IAO,IF,Intel Foundry Sales Organization Sub Geography Association
+Commodity,R3,IAO,CP,Intel Corporate Commodity Business Activity Detail
+Commodity,R3,IAO,CP,Intel Corporate Commodity General Ledger Assignment Category Detail
+Commodity,R3,IAO,CP,Intel Corporate High Level Supply Chain Organization
+Location,R3,IAO,CP,Intel Corporate Location Complete Detail
+Commodity,R3,IAO,CP,Intel Corporate Sourcing Organization
+Commodity,R3,IAO,IF,Intel Foundry High Level Supply Chain Organization
+Location,R3,IAO,IF,Intel Foundry Location Complete Detail
+Commodity,R3,IAO,IF,Intel Foundry Sourcing Organization
+Customer,R3,IAO,IP,Intel Products Direct Customer DUNS Detail
+Commodity,R3,IAO,IP,Intel Products High Level Supply Chain Organization
+Location,R3,IAO,IP,Intel Products Location Complete Detail
+Commodity,R3,IAO,IP,Intel Products Sourcing Organization
+Supplier,R3,IAO,IP,Intel Products Supplier Contacts Consolidated
+Supplier,R3,IAO,IP,Intel Products Supplier Diversity Program Association Detail
+Supplier,R3,IAO,IP,Intel Products Supplier Electronic Address Detail
+Supplier,R3,IAO,IP,Intel Products Supplier Hierarchy Pair
+Supplier,R3,IAO,IP,Intel Products Supplier Identifier Application Cross Reference
+Supplier,R3,IAO,IP,Intel Products Supplier Integrated Hierarchy
+Location,R3,IAO,IP,Intel Products Enterprise Location Hierarchy
+Location,R3,IAO,IF,Intel Foundry Enterprise Location Hierarchy
+Location,R3,IAO,CP,Intel Corporate Sub Geography Detail
+Supplier,R3,IAO,IP,Intel Products Supplier Purchase Organization Detail
+Supplier,R3,IAO,IP,Intel Products Supplier Segmentation Detail
+Supplier,R3,IAO,IP,Intel Products Supplier Standard Carrier Alpha Code Identifier
+Location,R3,IAO,CP,Intel Corporate MESFacility Manufacturing Location Mapping
+Supplier,R3,IAO,IF,Intel Foundry Supplier Purchase Organization Detail
+Location,R3,IAO,IP,Intel Products MESFacility Manufacturing Location Mapping
+Supplier,R3,IAO,IP,Intel Products Supplier Block Detail
+Supplier,R3,IAO,IP,Intel Products Supplier Intel Company Association Detail
+Customer,R3,IAO,IP,Intel Products Planning Hierarchy Customer Division
+Location,R3,IAO,CP,Intel Corporate Asset Location
+Supplier,R3,IAO,CP,Intel Corporate Supplier Segmentation Detail
+Commodity,R3,IAO,CP,Intel Corporate Spend Category Details
+Customer,R3,IAO,IP,Intel Products Customer Business Organization Watch List Association
+Customer,R3,IAO,IP,Intel Products Customer Identifier Application System Map
+Commodity,R3,IAO,CP,Intel Corporate Commodity Hierarchy
+Supplier,R3,IAO,IP,Intel Products Supplier Contact Role Association
+Supplier,R3,IAO,IF,Intel Foundry Supplier Contact Role Association
+Supplier,R3,IAO,CP,Intel Corporate Supplier Lifecycle Status
+Customer,R3,IAO,IP,Intel Products Customer Supply Chain Planning Hierarchy
+Customer,R3,IAO,IP,Intel Products Customer Business Organization Event Detail
+Customer,R3,IAO,IP,Intel Products Customer Business Organization Merge Detail
+Customer,R3,IAO,IP,Intel Products Customer Business Organization
+Customer,R3,IAO,IP,Intel Products Customer Business Organization Detail
+Calendar,R3,IAO,IF,Intel Foundry TimeZone
+Calendar,R3,IAO,IF,Intel Foundry Timezone Rule
+Customer,R3,IAO,CP,Intel Corporate Sales Organization
+Customer,R3,IAO,IP,Intel Products Customer Business Organization Aggregation
+Customer,R3,IAO,IP,Intel Products Revenue Hierarchy Customer Name
+Customer,R3,IAO,IP,Intel Products Revenue Hierarchy Customer SubDivision
+Supplier,R3,IAO,IP,Intel Products Supplier Internal Vendor Detail
+Customer,R3,IAO,IP,Intel Products Customer Business Organization Name
+Customer,R3,IAO,IP,Intel Products Customer Business Organization Physical Address
+Customer,R3,IAO,IP,Intel Products Customer Business Organization Electronic Address
+Customer,R3,IAO,IP,Intel Products Customer Business Organization Process Engagement Association
+Location,R3,IAO,IP,Intel Products Asset Location
+Customer,R3,IAO,IP,Intel Products Revenue Hierarchy Customer Division
+Customer,R3,IAO,IP,Intel Products Customer Revenue Hierarchy
+Calendar,R3,IAO,IP,Intel Products Factory Calendar
+Customer,R3,IAO,IP,Intel Products Direct Customer Details
+Customer,R3,IAO,IP,Intel Products Revenue Hierarchy Customer Name
+Calendar,R3,IAO,IP,Intel Products TimeZone
+Calendar,R3,IAO,IP,Intel Products Timezone Rule
+Commodity,R3,IAO,IF,Intel Foundry Commodity General Ledger Assignment Category Detail
+Commodity,R3,IAO,IF,Intel Foundry Commodity Business Activity Detail
+Commodity,R3,IAO,IP,Intel Products Commodity General Ledger Assignment Category Detail
+Commodity,R3,IAO,IP,Intel Products Commodity Business Activity Detail
+Customer,R3,IAO,IP,Intel Products Sales Organization Sales Region Association
+Customer,R3,IAO,IP,Intel Products Sales Region
+Location,R3,IAO,IF,Intel Foundry MES Location Plant Mapping
+Location,R3,IAO,IF,Intel Foundry Plant MES Planning Stage Mapping
+Customer,R3,IAO,IP,Intel Products Customer Supply Chain Planning Hierarchy
+Location,R3,IAO,CP,Intel Corporate MES Planning Manufacturing Location Mapping
+Location,R3,IAO,IF,Intel Foundry MES Planning Manufacturing Location Mapping
+Location,R3,IAO,IP,Intel Products MES Planning Manufacturing Location Mapping
+Supplier,R3,IAO,IP,Intel Products Supplier Name Address Lifecycle Detail
+Customer,R3,IAO,IP,Intel Products Customer Revenue Hierarchy
+Supplier,R3,IAO,IP,Intel Products Supplier Bank Account
+Customer,R3,IAO,CP,Intel Corporate Customer Revenue Hierarchy
+Customer,R3,IAO,CP,Intel Corporate Customer Supply Chain Planning Hierarchy
+Customer,R3,IAO,CP,Intel Corporate Foundry Customer Planning Hierarchy
+Customer,R3,IAO,CP,Intel Corporate Direct Customer Detail
+Customer,R3,IAO,CP,Intel Corporate Direct Customer Partner Business Organization
+Supplier,R3,IAO,CP,Intel Corporate Supplier Country Tax Association
+Location,R3,IAO,IF,Intel Foundry Asset Location
+Location,R3,IAO,IF,Intel Foundry Manufacturing Location Plant Storage Mapping
+Supplier,R3,IAO,IP,Intel Products Supplier Auxiliary Profile
+Supplier,R3,IAO,CP,Intel Corporate Supplier Payment Method
+Supplier,R3,IAO,CP,Intel Corporate Supplier Company Payment Method Association
+Calendar,R3,IAO,IP,Intel Products TimeZone
+Supplier,R3,IAO,IP,Intel Products Supplier Country Tax Association
+Supplier,R3,IAO,CP,Intel Corporate Supplier Identifier Application Cross Reference
+Supplier,R3,IAO,CP,Intel Corporate Supplier Activity Association
+Supplier,R3,IAO,IP,Intel Products Business Party Third Party Trusted Source Cross Reference
+Customer,R3,IAO,IP,Intel Products Customer Business Organization Hierarchy Detail
+Supplier,R3,IAO,CP,Intel Corporate Supplier Business Party Role Association Detail
+Supplier,R3,IAO,IF,Intel Products Supplier Business Party Role Association Detail
+Supplier,R3,IAO,IP,Intel Foundry Supplier Business Party Role Association Detail
+Location,R3,IAO,IP,Intel Products Business Address
+Location,R3,IAO,CP,Intel Corporate MES Planning Manufacturing Location Mapping
+Location,R3,IAO,CP,Intel Corporate Plant Code Mapping
+Location,R3,IAO,CP,Intel Corporate Plant Manufacturing Location Mapping
+Location,R3,IAO,IF,Intel Foundry MES Planning Manufacturing Location Mapping
+Location,R3,IAO,IF,Intel Foundry Plant Code Mapping
+Location,R3,IAO,IF,Intel Foundry Plant Manufacturing Location Mapping
+Supplier,R3,IAO,IF,Intel Foundry Supplier Diversity Program Association Detail
+Location,R3,IAO,IP,Intel Products MES Planning Manufacturing Location Mapping
+Location,R3,IAO,IP,Intel Products Plant Code Mapping
+Location,R3,IAO,IP,Intel Products Plant Manufacturing Location Mapping
+Supplier,R3,IAO,IP,Intel Products Supplier Diversity Program Association Detail
+Location,R3,IAO,IF,Intel Foundry MES Location Plant Mapping
+Location,R3,IAO,IF,Intel Foundry Plant MES Planning Stage Mapping
+Location,R3,IAO,IF,Intel Foundry Manufacturing Location Plant Storage Mapping
+Calendar,R3,IAO,IP,Intel Products Finance Calendar
+Calendar,R3,IAO,CP,Intel Corporate Holiday Calendar
+Location,R3,IAO,CP,Intel Corporate Location Complete Detail
+Customer,R3,IAO,IP,Intel Products Direct Customer Profile
+Customer,R3,IAO,IP,Intel Products Direct Customer Details
+Customer,R3,IAO,IF,Intel Foundry Direct Customer Profile
+Customer,R3,IAO,IF,Intel Foundry Direct Customer Details
+Customer,R3,IAO,CP,Intel Corporate Direct Customer Profile
+Customer,R3,IAO,CP,Intel Corporate Direct Customer Detail
+Calendar,R3,IAO,IP,Intel Products Timezone Converter
+Supplier,R3,IAO,CP,Intel Corporate Supplier Diversity Program Association Detail
+Customer,R3,IAO,CP,Intel Corporate Direct Customer Sales Area Association
+Location,R3,IAO,CP,Intel Corporate Plant Manufacturing Location Mapping
+Location,R3,IAO,IF,Intel Foundry Plant Manufacturing Location Mapping
+Location,R3,IAO,IP,Intel Products Plant Manufacturing Location Mapping
+Supplier,R3,IAO,CP,Intel Corporate Supplier Intel Company Association Detail
+Supplier,R3,IAO,CP,Intel Corporate Supplier Withholding Tax Association
+Common Reference,R3,IAO,CP,Intel Corporate User Logon Detail
+Customer,R3,IAO,CP,Intel Corporate Customer Revenue Hierarchy
+Location,R3,IAO,IF,Intel Foundry MES Site Lot Attribute Mapping
+Location,R3,IAO,IF,Intel Foundry Foundry to Product Plant Mapping
+Location,R3,IAO,IP,Intel Products Foundry to Product Plant Mapping
+Location,R3,IAO,IF,Intel Foundry Business Address
+Customer,R3,IAO,CP,Intel Corporate Direct Customer Company Code
+Customer,R3,IAO,IF,Intel Foundry Direct Customer Company Code
+Customer,R3,IAO,IP,Intel Products Direct Customer Company Code
+Common Reference,R3,IAO,IF,Intel Foundry User Logon Detail
+Common Reference,R3,IAO,IP,Intel Products User Logon Detail
+Location,R3,IAO,IP,Intel Products MES Planning Manufacturing Location Mapping
+Customer,R3,IAO,IP,Intel Products Customer Business Organization Watch List Status Association
+Supplier,R3,IAO,CP,Intel Corporate Supplier Country Tax Association Restricted
+Supplier,R3,IAO,CP,Intel Corporate Supplier Country Tax Association
+Supplier,R3,IAO,IP,Intel Products Supplier Country Tax Association
+Location,R3,IAO,IP,Intel Products Plant Manufacturing Location Mapping
+Location,R3,IAO,IF,Intel Foundry Plant Manufacturing Location Mapping
+Location,R3,IAO,CP,Plant Linked Entities Status

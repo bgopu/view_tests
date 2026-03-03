@@ -1,0 +1,355 @@
+#!/bin/bash
+
+# Configuration
+EMAIL="brindha.gopu@intel.com"
+TARGET="${1:-adb_cp_dev1}"
+TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
+mkdir -p logs
+LOG_FILE="logs/dbt-test-results-${TARGET}-$(date +%Y%m%d-%H%M%S).txt"
+TEMPLATE_FILE="report-template.html"
+
+echo "Running dbt tests..."
+dbt test --target $TARGET > $LOG_FILE 2>&1
+STATUS=$?
+
+# Keep only the last 7 log files for this target
+ls -1t logs/dbt-test-results-${TARGET}-*.txt 2>/dev/null | tail -n +8 | xargs -r rm -f
+
+# Parse basic metrics
+TOTAL_TESTS=$(grep -oP 'TOTAL=\K[0-9]+' $LOG_FILE | tail -1)
+PASS_COUNT=$(grep -oP 'PASS=\K[0-9]+' $LOG_FILE | tail -1)
+ERROR_COUNT=$(grep -oP 'ERROR=\K[0-9]+' $LOG_FILE | tail -1)
+WARN_COUNT=$(grep -oP 'WARN=\K[0-9]+' $LOG_FILE | tail -1)
+DURATION=$(grep -oP '[0-9.]+s\)' $LOG_FILE | tail -1 | tr -d 's)')
+
+TOTAL_TESTS=${TOTAL_TESTS:-0}
+PASS_COUNT=${PASS_COUNT:-0}
+ERROR_COUNT=${ERROR_COUNT:-0}
+WARN_COUNT=${WARN_COUNT:-0}
+DURATION=${DURATION:-0}
+
+if [ $ERROR_COUNT -eq 0 ]; then
+    STATUS_CLASS="pass"
+    STATUS_CLASS_BADGE="badge-status-pass"
+    STATUS_MSG="ALL TESTS PASSED"
+else
+    STATUS_CLASS="fail"
+    STATUS_CLASS_BADGE="badge-status-fail"
+    STATUS_MSG="TESTS FAILED"
+fi
+
+# Build error details
+ERROR_NUM=1
+COMPILATION_ERRORS=0
+DATABASE_ERRORS=0
+DATA_QUALITY_ISSUES=0
+
+COMPILATION_ERRORS=$(grep -c "Compilation Error" $LOG_FILE)
+DATABASE_ERRORS=$(grep -c "Database Error" $LOG_FILE)
+
+TMP_ROWS="/tmp/error_rows_$$.html"
+TMP_UNSORTED="/tmp/error_rows_unsorted_$$.html"
+> "$TMP_ROWS"
+> "$TMP_UNSORTED"
+
+# Parse failures - FAIL lines (data quality issues)
+while IFS= read -r line; do
+    TEST_NAME=$(echo "$line" | sed 's/.*FAIL [0-9]* \(.*\) \[.*/\1/' | sed 's/^[[:space:]]*//' | sed 's/[[:space:].]*$//')
+    FAIL_COUNT=$(echo "$line" | grep -oP 'FAIL \K[0-9]+' | head -1)
+
+    VALIDATION_TYPE="unknown validation"
+    COLUMN_NAME=""
+
+    VIEW_NAME=""
+    if [[ "$TEST_NAME" == *"not_null"* ]]; then
+        VALIDATION_TYPE="NULL value check"
+        for _model in $(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||'); do
+            _pfx="not_null_${_model}_"
+            if [[ "$TEST_NAME" == ${_pfx}* ]]; then COLUMN_NAME="${TEST_NAME#$_pfx}"; VIEW_NAME="$_model"; break; fi
+        done
+    elif [[ "$TEST_NAME" == *"unique"* ]]; then
+        VALIDATION_TYPE="uniqueness check"
+        for _model in $(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||'); do
+            _pfx="unique_${_model}_"
+            if [[ "$TEST_NAME" == ${_pfx}* ]]; then COLUMN_NAME="${TEST_NAME#$_pfx}"; VIEW_NAME="$_model"; break; fi
+        done
+    elif [[ "$TEST_NAME" == *"relationships"* ]]; then
+        VALIDATION_TYPE="referential integrity check"
+        COLUMN_NAME=$(echo "$TEST_NAME" | sed 's/relationships_//' | sed 's/_ref_//' | sed 's/_[^_]*$//')
+        for _model in $(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||'); do
+            if [[ "$TEST_NAME" == *"${_model}"* ]]; then VIEW_NAME="$_model"; break; fi
+        done
+    elif [[ "$TEST_NAME" == *"accepted_values"* ]]; then
+        VALIDATION_TYPE="accepted values check"
+        for _model in $(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||'); do
+            _pfx="accepted_values_${_model}_"
+            if [[ "$TEST_NAME" == ${_pfx}* ]]; then COLUMN_NAME="${TEST_NAME#$_pfx}"; VIEW_NAME="$_model"; break; fi
+        done
+    elif [[ "$TEST_NAME" == *"expect_columns_to_exist"* ]]; then
+        VALIDATION_TYPE="missing columns check"
+        for _model in $(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||'); do
+            _pfx="expect_columns_to_exist_${_model}"
+            if [[ "$TEST_NAME" == ${_pfx}* ]]; then VIEW_NAME="$_model"; break; fi
+        done
+    elif [[ "$TEST_NAME" == duplicate_check_* ]]; then
+        VALIDATION_TYPE="duplicate key check"
+        VIEW_NAME="${TEST_NAME#duplicate_check_}"
+    elif [[ "$TEST_NAME" == count_check_* ]]; then
+        VALIDATION_TYPE="source-to-target count check"
+        VIEW_NAME="${TEST_NAME#count_check_}"
+    elif [[ "$TEST_NAME" == *"source_count_matches"* ]]; then
+        VALIDATION_TYPE="source-to-target count check"
+        for _model in $(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||'); do
+            if [[ "$TEST_NAME" == *"${_model}"* ]]; then VIEW_NAME="$_model"; break; fi
+        done
+    fi
+
+    ERROR_TYPE="Data Quality Issue"
+    if [[ "$TEST_NAME" == duplicate_check_* ]]; then
+        ERROR_MSG="<b>Duplicate records detected</b> — key columns contain non-unique combinations"
+    elif [[ "$TEST_NAME" == *"expect_columns_to_exist"* ]]; then
+        ERROR_MSG="<b>$FAIL_COUNT column(s) missing</b> from view"
+    else
+        ERROR_MSG="<b>$FAIL_COUNT record(s)</b> failed <b>$VALIDATION_TYPE</b>"
+    fi
+    if [ ! -z "$COLUMN_NAME" ]; then
+        ERROR_MSG="$ERROR_MSG for column: <code style='background:#e9ecef;padding:2px 5px;border-radius:3px;font-size:11px;font-family:monospace;'>$COLUMN_NAME</code>"
+    fi
+
+    # Extract compiled SQL file path from the log for this specific test
+    COMPILED_FILE=$(grep -A5 "Failure in test $TEST_NAME" "$LOG_FILE" | grep -oP 'compiled code at \K[^\r\n]+' | head -1 | tr '\\' '/')
+
+    # For count_check failures: run compiled SQL via Databricks to get actual Expected/Got counts
+    COUNT_DETAIL=""
+    if [[ ("$TEST_NAME" == count_check_* || "$TEST_NAME" == *"source_count_matches"*) && -n "$COMPILED_FILE" && -f "$COMPILED_FILE" ]]; then
+        COUNT_DETAIL=$(python3 - "$COMPILED_FILE" "$TARGET" <<'PYEOF'
+import sys, yaml
+compiled_file = sys.argv[1]
+target = sys.argv[2]
+try:
+    with open('profiles.yml') as f:
+        profiles = yaml.safe_load(f)
+    conn_cfg = profiles['view_tests']['outputs'][target]
+    host = conn_cfg['host'].replace('https://','').rstrip('/')
+    http_path = conn_cfg['http_path']
+    token = conn_cfg['token']
+    from databricks import sql as dbsql
+    with open(compiled_file) as f:
+        query = f.read()
+    conn = dbsql.connect(server_hostname=host, http_path=http_path, access_token=token)
+    cursor = conn.cursor()
+    cursor.execute(query)
+    rows = cursor.fetchall()
+    if rows:
+        cols = [d[0] for d in cursor.description]
+        row = dict(zip(cols, rows[0]))
+        src = row.get('source_row_count', '?')
+        mdl = row.get('model_row_count', '?')
+        if isinstance(src, int) and isinstance(mdl, int):
+            print(f"Expected: {src:,}, Got: {mdl:,}")
+        else:
+            print(f"Expected: {src}, Got: {mdl}")
+    cursor.close()
+    conn.close()
+except Exception:
+    pass
+PYEOF
+        )
+    fi
+    if [ -n "$COUNT_DETAIL" ]; then
+        ERROR_MSG="$ERROR_MSG &mdash; <span style='background:#fff3cd;border:1px solid #ffc107;padding:2px 6px;border-radius:3px;font-size:11px;font-family:monospace;font-weight:600;color:#856404;'>$COUNT_DETAIL</span>"
+    fi
+
+    SOLUTION="<span style='color:#999;font-style:italic;font-size:11px;'>No compiled SQL found</span>"
+    if [ ! -z "$COMPILED_FILE" ] && [ -f "$COMPILED_FILE" ]; then
+        # Collapse newlines to <br> so the entire row stays on ONE line in TMP_UNSORTED.
+        # This fixes: (1) broken serial numbers, (2) truncated query display.
+        FAILED_QUERY_HTML=$(cat "$COMPILED_FILE" 2>/dev/null \
+            | sed 's/^[[:space:]]*//' \
+            | sed '/^$/d' \
+            | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' \
+            | sed ':a;N;$!ba;s/\n/<br>/g')
+        SOLUTION="<div style='background:#f8f9fa;padding:10px;border-radius:3px;font-size:10px;overflow-x:auto;margin:0;border:1px solid #dee2e6;font-family:monospace;line-height:1.6;'>$FAILED_QUERY_HTML</div>"
+    fi
+
+    DISPLAY_TEST_NAME="$TEST_NAME"
+    [[ "$TEST_NAME" == *"expect_columns_to_exist"* ]] && DISPLAY_TEST_NAME="Confirm the Column list as per the mapping"
+    [[ "$TEST_NAME" == count_check_* || "$TEST_NAME" == *"source_count_matches"* ]] && DISPLAY_TEST_NAME="Count check between source and target"
+
+    printf '%s\x01%s\n' "${VIEW_NAME:-_unknown}" "<tr style='background: __BGCOLOR__;'><td style='padding:10px;border:1px solid #ddd;text-align:center;'><b>__ROWNUM__</b></td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;font-family:monospace;'>$VIEW_NAME</td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;'>$DISPLAY_TEST_NAME</td><td style='padding:10px;border:1px solid #ddd;text-align:center;'><span style='background:#ffc107;color:#000;padding:4px 8px;border-radius:4px;font-size:10px;white-space:nowrap;'>$ERROR_TYPE</span></td><td style='padding:10px;border:1px solid #ddd;font-size:11px;font-family:Segoe UI,sans-serif;'>$ERROR_MSG</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;'>$SOLUTION</td></tr>" >> "$TMP_UNSORTED"
+
+    ((DATA_QUALITY_ISSUES++))
+done < <(grep " FAIL [0-9]* " "$LOG_FILE")
+
+# Parse ERROR lines (compilation/database errors)
+while IFS= read -r line; do
+    TEST_NAME=$(echo "$line" | sed 's/.*ERROR \(.*\) \[.*/\1/' | sed 's/^[[:space:]]*//' | sed 's/[[:space:]]*$//')
+
+    ERROR_TYPE="Unknown"
+    ERROR_MSG="Check log for details"
+    SOLUTION="Review test configuration"
+
+    if grep -B2 -A10 "$TEST_NAME" "$LOG_FILE" | grep -q "dbt_expectations.*is undefined\|dbt_utils.*is undefined"; then
+        ERROR_TYPE="Missing Package"
+        ERROR_MSG="dbt package not installed (dbt_expectations or dbt_utils)"
+        SOLUTION="<code>dbt deps</code>"
+    elif grep -B2 -A10 "$TEST_NAME" "$LOG_FILE" | grep -q "TABLE_OR_VIEW_NOT_FOUND"; then
+        VIEW_NAME=$(grep -B2 -A10 "$TEST_NAME" "$LOG_FILE" | grep -oP 'TABLE_OR_VIEW_NOT_FOUND.*`\K[^`]+' | head -1)
+        ERROR_TYPE="View Not Found"
+        ERROR_MSG="View <code style='background:#e9ecef;padding:2px 4px;'>$VIEW_NAME</code> does not exist in database"
+        SOLUTION="<code>dbt run --target $TARGET</code>"
+    elif grep -B2 -A10 "$TEST_NAME" "$LOG_FILE" | grep -q "UNRESOLVED_COLUMN"; then
+        ERROR_TYPE="Column Not Found"
+        WRONG_COL=$(grep -B2 -A10 "$TEST_NAME" "$LOG_FILE" | grep -oP 'UNRESOLVED_COLUMN.*name `\K[^`]+' | head -1)
+        SUGGESTIONS=$(grep -B2 -A10 "$TEST_NAME" "$LOG_FILE" | grep -oP 'Did you mean one of the following\? \[\K[^\]]+' | head -1)
+        ERROR_MSG="Column <code style='background:#ffe6e6;padding:2px 4px;'>$WRONG_COL</code> not found. Suggestions: <code style='background:#e9ecef;padding:2px 4px;'>$SUGGESTIONS</code>"
+        SOLUTION="Update schema.yml with correct column names"
+    elif grep -B2 -A10 "$TEST_NAME" "$LOG_FILE" | grep -q "Compilation Error"; then
+        ERROR_TYPE="Compilation Error"
+        ERROR_MSG="Test syntax or configuration error"
+        SOLUTION="Check schema.yml syntax"
+    else
+        ERROR_TYPE="Database Error"
+        ERROR_MSG="Connection or query error - check execution log"
+        SOLUTION="<code>dbt debug --target $TARGET</code>"
+    fi
+
+    printf '%s\x01%s\n' "~${TEST_NAME:-_error}" "<tr style='background: __BGCOLOR__;'><td style='padding:10px;border:1px solid #ddd;text-align:center;'><b>__ROWNUM__</b></td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;'>$TEST_NAME</td><td style='padding:10px;border:1px solid #ddd;text-align:center;'><span style='background:#dc3545;color:white;padding:4px 8px;border-radius:4px;font-size:10px;white-space:nowrap;'>$ERROR_TYPE</span></td><td style='padding:10px;border:1px solid #ddd;font-size:12px;'>$ERROR_MSG</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;'>$SOLUTION</td></tr>" >> "$TMP_UNSORTED"
+done < <(grep " ERROR " "$LOG_FILE" | grep -v "Completed with")
+
+# Sort all rows by view name and re-number with alternating row colours
+if [ -s "$TMP_UNSORTED" ]; then
+    sort -t $'\x01' -k1,1 "$TMP_UNSORTED" | \
+        awk -F $'\x01' 'BEGIN{n=1} { bg=(n%2==0)?"#f8f9fa":"white"; row=$2; gsub(/__BGCOLOR__/,bg,row); gsub(/__ROWNUM__/,n,row); print row; n++ }' > "$TMP_ROWS"
+fi
+rm -f "$TMP_UNSORTED"
+
+# Build ERROR_ROWS from temp file
+if [ -s "$TMP_ROWS" ]; then
+    ERROR_ROWS=$(cat "$TMP_ROWS")
+elif [ $ERROR_COUNT -gt 0 ]; then
+    ERROR_ROWS="<tr><td colspan='5' style='text-align:center;padding:20px;color:#856404;'>⚠️ No detailed error information could be parsed. Check the execution log below.</td></tr>"
+else
+    ERROR_ROWS="<tr><td colspan='5' style='text-align:center;padding:20px;color:#28a745;font-size:14px;'>✅ All tests passed! No errors found.</td></tr>"
+fi
+rm -f "$TMP_ROWS"
+
+# Get tested views directly from models folder (recursive, domain subfolders)
+VIEW_BADGES=""
+while IFS= read -r sql_file; do
+    view=$(basename "$sql_file" .sql)
+    domain=$(basename "$(dirname "$sql_file")")
+    [ "$domain" = "models" ] && domain=""
+    label="$view"
+    [ -n "$domain" ] && label="<span style='color:#888;font-size:10px;'>[$domain]</span> $view"
+    VIEW_BADGES+="<li style='padding:3px 0;font-size:13px;color:#333;'>$label</li>"
+done < <(find models -name '*.sql' 2>/dev/null | sort)
+[ -z "$VIEW_BADGES" ] && VIEW_BADGES="<li style='color:#999;'>No views detected</li>"
+
+FOOTER_TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
+
+# Use a local work dir so both bash and Windows python3 see the same path
+TMPDIR="./tmp_work_$$"
+mkdir -p "$TMPDIR"
+
+cp "$TEMPLATE_FILE"   "$TMPDIR/tpl.html"
+printf '%s' "$ERROR_ROWS"  > "$TMPDIR/rows.html"
+printf '%s' "$VIEW_BADGES" > "$TMPDIR/badges.html"
+head -500 "$LOG_FILE" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' > "$TMPDIR/log.html"
+
+# Convert to Windows path for python3
+TMPDIR_WIN=$(cygpath -w "$TMPDIR")
+
+# Generate report.html using python3 - PYTHONUTF8=1 forces UTF-8 stdout on Windows
+PYTHONUTF8=1 python3 - "$TMPDIR_WIN" "$TARGET" "$TIMESTAMP" "$STATUS_CLASS" "$STATUS_MSG" \
+           "$TOTAL_TESTS" "$PASS_COUNT" "$ERROR_COUNT" "$WARN_COUNT" \
+           "$DATA_QUALITY_ISSUES" "$COMPILATION_ERRORS" "$DATABASE_ERRORS" \
+           "$DURATION" "$FOOTER_TIMESTAMP" "$STATUS_CLASS_BADGE" > report.html <<'PYEOF'
+
+import sys, os
+
+tmpdir     = sys.argv[1]
+target     = sys.argv[2]
+timestamp  = sys.argv[3]
+status_cls = sys.argv[4]
+status_msg = sys.argv[5]
+total      = sys.argv[6]
+passed     = sys.argv[7]
+errors     = sys.argv[8]
+warns      = sys.argv[9]
+dqi        = sys.argv[10]
+comp_err   = sys.argv[11]
+db_err     = sys.argv[12]
+duration   = sys.argv[13]
+footer_ts  = sys.argv[14]
+status_badge = sys.argv[15] if len(sys.argv) > 15 else 'badge-status-pass'
+
+try:
+    secs = float(duration)
+    if secs >= 3600:
+        h = int(secs // 3600)
+        m = int((secs % 3600) // 60)
+        duration_label = f'{h}h {m}m'
+    elif secs >= 60:
+        m = int(secs // 60)
+        s = int(secs % 60)
+        duration_label = f'{m}m {s}s'
+    else:
+        duration_label = f'{secs:.2f}s'
+except ValueError:
+    duration_label = f'{duration}s'
+
+with open(os.path.join(tmpdir, 'tpl.html'),    encoding='utf-8') as f: html       = f.read()
+with open(os.path.join(tmpdir, 'rows.html'),   encoding='utf-8') as f: error_rows = f.read()
+with open(os.path.join(tmpdir, 'log.html'),    encoding='utf-8') as f: log_esc    = f.read()
+with open(os.path.join(tmpdir, 'badges.html'), encoding='utf-8') as f: badges     = f.read()
+
+log_esc = log_esc.replace('\n', '<br>')
+
+html = html.replace('{{TARGET}}',             target)
+html = html.replace('{{TIMESTAMP}}',          timestamp)
+html = html.replace('{{STATUS_CLASS}}',       status_cls)
+html = html.replace('{{STATUS_MSG}}',         status_msg)
+html = html.replace('{{TOTAL_TESTS}}',        total)
+html = html.replace('{{PASS_COUNT}}',         passed)
+html = html.replace('{{ERROR_COUNT}}',        errors)
+html = html.replace('{{WARN_COUNT}}',         warns)
+html = html.replace('{{DATA_QUALITY_ISSUES}}',dqi)
+html = html.replace('{{COMPILATION_ERRORS}}', comp_err)
+html = html.replace('{{DATABASE_ERRORS}}',    db_err)
+html = html.replace('{{DURATION}}',           duration_label)
+html = html.replace('{{FOOTER_TIMESTAMP}}',   footer_ts)
+html = html.replace('{{STATUS_CLASS_BADGE}}',  status_badge)
+html = html.replace('{{VIEW_BADGES}}',        badges)
+html = html.replace('{{ERROR_ROWS}}',         error_rows)
+html = html.replace('{{LOG_ESCAPED}}',        log_esc)
+
+sys.stdout.buffer.write(html.encode('utf-8'))
+PYEOF
+
+# Cleanup
+rm -rf "$TMPDIR"
+
+echo "Report generated: $(pwd)/report.html"
+echo "Summary: Total=$TOTAL_TESTS Pass=$PASS_COUNT Error=$ERROR_COUNT Warn=$WARN_COUNT"
+
+# Send email
+powershell.exe -ExecutionPolicy Bypass -Command "
+try {
+    \$outlook = New-Object -ComObject Outlook.Application
+    \$mail = \$outlook.CreateItem(0)
+    \$mail.To = '$EMAIL'
+    \$mail.Subject = 'dbt Tests $TARGET - Pass:$PASS_COUNT Error:$ERROR_COUNT Warn:$WARN_COUNT'
+    \$mail.HTMLBody = Get-Content -Path 'report.html' -Raw -Encoding UTF8
+    \$mail.Send()
+    Write-Host 'Email sent successfully'
+    exit 0
+} catch {
+    Write-Host \"Email failed: \$_\"
+    exit 1
+}
+"
+
+[ $? -eq 0 ] && echo "Email sent to $EMAIL" || echo "Email failed. Open manually: $(pwd)/report.html"
+
+exit $STATUS

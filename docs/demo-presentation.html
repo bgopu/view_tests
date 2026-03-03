@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DBT Test Engine powered by AI — Demo</title>
+<style>
+  :root {
+    --intel-blue: #0071C5;
+    --intel-dark: #00285A;
+    --intel-light: #E8F4FD;
+    --intel-accent: #00C7FD;
+    --text-dark: #1a1a2e;
+    --text-mid: #444;
+    --pass: #22543d;
+    --pass-bg: #c6f6d5;
+    --fail: #742a2a;
+    --fail-bg: #fed7d7;
+    --warn-bg: #fefcbf;
+    --warn: #744210;
+    --amber: #856404;
+    --amber-bg: #fff3cd;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; background: #0d1117; }
+
+  /* ── slide engine ── */
+  .deck { width: 100vw; height: 100vh; position: relative; }
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none; transition: opacity .35s ease;
+    padding: 0;
+  }
+  .slide.active { opacity: 1; pointer-events: all; }
+
+  /* ── nav ── */
+  #nav {
+    position: fixed; bottom: 22px; right: 32px; z-index: 999;
+    display: flex; gap: 10px; align-items: center;
+  }
+  #nav button {
+    background: rgba(255,255,255,.15); color: white; border: 1px solid rgba(255,255,255,.3);
+    border-radius: 6px; padding: 7px 16px; cursor: pointer; font-size: 14px;
+    transition: background .2s;
+  }
+  #nav button:hover { background: rgba(255,255,255,.3); }
+  #counter { color: rgba(255,255,255,.6); font-size: 13px; min-width: 52px; text-align: center; }
+  #progress {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: var(--intel-accent); width: 0; transition: width .35s ease; z-index: 999;
+  }
+
+  /* ── shared layout helpers ── */
+  .slide-header {
+    background: var(--intel-dark); color: white;
+    padding: 18px 40px 14px; border-bottom: 3px solid var(--intel-accent);
+    display: flex; align-items: center; gap: 14px;
+  }
+  .slide-header .section-tag {
+    font-size: 11px; background: var(--intel-accent); color: var(--intel-dark);
+    font-weight: 700; padding: 2px 10px; border-radius: 20px; letter-spacing: .5px;
+    white-space: nowrap;
+  }
+  .slide-header h2 { font-size: 20px; font-weight: 700; }
+  .slide-body { flex: 1; overflow: auto; padding: 28px 40px; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .three-col { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+
+  .card {
+    background: white; border-radius: 10px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.08);
+    padding: 18px 20px;
+  }
+  .card h3 { font-size: 14px; color: var(--intel-dark); margin-bottom: 10px; }
+
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .badge-blue  { background: var(--intel-light); color: var(--intel-dark); }
+  .badge-green { background: var(--pass-bg); color: var(--pass); }
+  .badge-red   { background: var(--fail-bg); color: var(--fail); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); }
+  .badge-teal  { background: #e6fffa; color: #276749; }
+  .badge-purple{ background: #e9d8fd; color: #44337a; }
+
+  ul.clean { list-style: none; padding: 0; }
+  ul.clean li { padding: 4px 0; font-size: 13px; color: var(--text-mid); display: flex; align-items: flex-start; gap: 7px; }
+  ul.clean li::before { content: '▸'; color: var(--intel-blue); flex-shrink: 0; margin-top: 1px; }
+
+  code, .mono { font-family: 'Consolas','Courier New',monospace; font-size: 12px; }
+  .code-block {
+    background: #1e1e1e; color: #d4d4d4; border-radius: 8px;
+    padding: 14px 18px; font-family: 'Consolas',monospace; font-size: 12px;
+    line-height: 1.7; overflow-x: auto;
+  }
+  .code-block .kw  { color: #569cd6; }
+  .code-block .str { color: #ce9178; }
+  .code-block .cmt { color: #6a9955; }
+  .code-block .fn  { color: #dcdcaa; }
+  .code-block .num { color: #b5cea8; }
+
+  table.demo-table {
+    width: 100%; border-collapse: collapse; font-size: 12px;
+  }
+  table.demo-table th {
+    background: var(--intel-dark); color: white; padding: 9px 12px;
+    text-align: left; font-size: 12px;
+  }
+  table.demo-table td { padding: 8px 12px; border: 1px solid #e2e8f0; vertical-align: top; }
+  table.demo-table tr:nth-child(even) td { background: #f8f9fa; }
+
+  .flow {
+    display: flex; align-items: center; gap: 0; flex-wrap: nowrap; overflow-x: auto;
+    padding: 4px 0;
+  }
+  .flow-box {
+    background: var(--intel-light); border: 2px solid var(--intel-blue);
+    border-radius: 8px; padding: 10px 14px; font-size: 12px; font-weight: 600;
+    color: var(--intel-dark); white-space: nowrap; text-align: center; flex-shrink: 0;
+  }
+  .flow-box.dark { background: var(--intel-dark); color: white; border-color: var(--intel-accent); }
+  .flow-box.green { background: #e6fffa; border-color: #319795; color: #234e52; }
+  .flow-box.amber { background: var(--amber-bg); border-color: #ffc107; color: var(--amber); }
+  .arrow { font-size: 18px; color: var(--intel-blue); padding: 0 6px; flex-shrink: 0; }
+
+  .domain-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    border-radius: 20px; padding: 5px 14px; font-size: 12px; font-weight: 600;
+  }
+  .domain-supplier { background: #e9d8fd; color: #44337a; }
+  .domain-customer { background: #bee3f8; color: #2a4365; }
+  .domain-location { background: #c6f6d5; color: #22543d; }
+
+  .stat-box {
+    text-align: center; padding: 16px 10px;
+    border-radius: 10px; background: white;
+    box-shadow: 0 2px 10px rgba(0,0,0,.07);
+  }
+  .stat-box .num { font-size: 36px; font-weight: 800; color: var(--intel-blue); line-height: 1; }
+  .stat-box .lbl { font-size: 12px; color: #666; margin-top: 4px; }
+
+  /* ═══════════════════════════════════════════
+     SLIDE 1 — Title
+  ═══════════════════════════════════════════ */
+  #s1 {
+    background: linear-gradient(145deg, var(--intel-dark) 0%, #003d8f 60%, #00285A 100%);
+    justify-content: center; align-items: center;
+  }
+  #s1 .title-wrap { text-align: center; color: white; padding: 40px; max-width: 860px; }
+  #s1 .eyebrow { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--intel-accent); margin-bottom: 18px; font-weight: 600; }
+  #s1 h1 { font-size: 38px; font-weight: 800; line-height: 1.2; margin-bottom: 16px; }
+  #s1 h1 span { color: var(--intel-accent); }
+  #s1 .subtitle { font-size: 16px; color: rgba(255,255,255,.75); margin-bottom: 30px; line-height: 1.5; }
+  #s1 .meta-row { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
+  #s1 .meta-item {
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2);
+    border-radius: 6px; padding: 8px 18px; font-size: 13px; color: rgba(255,255,255,.85);
+  }
+  #s1 .intel-logo {
+    position: absolute; top: 30px; left: 40px;
+    font-size: 22px; font-weight: 900; color: var(--intel-accent); letter-spacing: -1px;
+  }
+
+  /* ═══════════════════════════════════════════
+     SLIDE 2 — The Problem
+  ═══════════════════════════════════════════ */
+  #s2 { background: #f4f7fc; }
+
+  /* ═══════════════════════════════════════════
+     SLIDE 3 — Solution overview
+  ═══════════════════════════════════════════ */
+  #s3 { background: #f4f7fc; }
+
+  /* ═══════════════════════════════════════════
+     SLIDE 4 — Architecture
+  ═══════════════════════════════════════════ */
+  #s4 { background: #f4f7fc; }
+
+  /* ═══════════════════════════════════════════
+     SLIDE 5 — Views under test
+  ═══════════════════════════════════════════ */
+  #s5 { background: #f4f7fc; }
+  .view-row {
+    display: flex; align-items: center; gap: 10px; padding: 9px 14px;
+    background: white; border-radius: 8px; border-left: 4px solid var(--intel-blue);
+    margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  .view-row .vnum { font-weight: 800; color: var(--intel-blue); font-size: 16px; min-width: 22px; }
+  .view-row .vname { font-family: Consolas,monospace; font-size: 11.5px; color: var(--text-dark); flex: 1; }
+  .view-row .vpath { font-size: 10px; color: #888; font-family: Consolas,monospace; }
+
+  /* ═══════════════════════════════════════════
+     SLIDE 6 — Test types
+  ═══════════════════════════════════════════ */
+  #s6 { background: #f4f7fc; }
+  .test-card {
+    background: white; border-radius: 10px; padding: 16px 18px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.07);
+    border-top: 4px solid var(--intel-blue);
+  }
+  .test-card .tc-icon { font-size: 22px; margin-bottom: 6px; }
+  .test-card .tc-name { font-weight: 700; color: var(--intel-dark); font-size: 13px; margin-bottom: 4px; }
+  .test-card .tc-pkg { font-size: 10px; color: #888; margin-bottom: 6px; }
+  .test-card .tc-desc { font-size: 12px; color: #555; line-height: 1.5; }
+  .test-card .tc-cols { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .test-card .tc-col { background: #eef2ff; color: #3730a3; font-size: 10px; font-family: Consolas,monospace; padding: 1px 7px; border-radius: 10px; }
+
+  /* ═══════════════════════════════════════════
+     SLIDE 7 — Custom macro
+  ═══════════════════════════════════════════ */
+  #s7 { background: #f4f7fc; }
+
+  /* ═══════════════════════════════════════════
+     SLIDE 8 — Email report
+  ═══════════════════════════════════════════ */
+  #s8 { background: #f4f7fc; }
+  .report-preview {
+    background: white; border-radius: 8px; border: 1px solid #ddd;
+    box-shadow: 0 4px 20px rgba(0,0,0,.1); overflow: hidden;
+    font-size: 11px;
+  }
+  .rp-header { background: #fdf6ec; border-bottom: 2px solid #e2c97e; padding: 10px 16px; }
+  .rp-title  { font-size: 14px; font-weight: 700; color: #333; }
+  .rp-meta   { font-size: 11px; color: #666; margin: 2px 0 6px; }
+  .rp-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  .rp-badge  { padding: 2px 9px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .rp-table-wrap { padding: 10px 16px; }
+  .rp-table-wrap h4 { font-size: 12px; color: #333; margin-bottom: 6px; border-left: 3px solid #667eea; padding-left: 8px; }
+  table.rp-tbl { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+  table.rp-tbl th { background: #343a40; color: white; padding: 6px 8px; text-align: left; }
+  table.rp-tbl td { padding: 6px 8px; border: 1px solid #ddd; vertical-align: top; }
+  table.rp-tbl tr:nth-child(even) td { background: #f8f9fa; }
+  .err-badge { display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700; }
+  .eb-yellow  { background:#ffc107;color:#000; }
+  .eb-red     { background:#dc3545;color:white; }
+  .count-det  { background:#fff3cd;border:1px solid #ffc107;border-radius:4px;padding:2px 6px;font-size:10px;font-weight:700;color:#856404; }
+
+  /* ═══════════════════════════════════════════
+     SLIDE 9 — Error classification
+  ═══════════════════════════════════════════ */
+  #s9 { background: #f4f7fc; }
+
+  /* ═══════════════════════════════════════════
+     SLIDE 10 — Advantages
+  ═══════════════════════════════════════════ */
+  #s10 { background: #f4f7fc; }
+  .adv-card {
+    background: white; border-radius: 10px; padding: 16px 18px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.07);
+  }
+  .adv-card .ac-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .adv-card .ac-icon { font-size: 20px; }
+  .adv-card .ac-title { font-weight: 700; color: var(--intel-dark); font-size: 13px; }
+
+  /* ═══════════════════════════════════════════
+     SLIDE 11 — Demo / Live run
+  ═══════════════════════════════════════════ */
+  #s11 {
+    background: linear-gradient(145deg, #0d1117 0%, #00285A 100%);
+    justify-content: center; align-items: center;
+  }
+  #s11 .wrap { text-align:center; color:white; padding:40px; max-width:820px; }
+  #s11 h2 { font-size: 32px; font-weight:800; color: var(--intel-accent); margin-bottom:20px; }
+  #s11 .demo-cmd {
+    background: #0d1117; border: 1px solid #30363d; border-radius: 10px;
+    padding: 18px 28px; font-family: Consolas,monospace; font-size: 18px;
+    color: #58a6ff; margin: 20px auto; display: inline-block;
+  }
+  #s11 .demo-cmd .prompt { color: #3fb950; }
+  #s11 ul.steps { list-style:none; margin:24px auto; text-align:left; max-width:560px; }
+  #s11 ul.steps li {
+    display:flex; align-items:center; gap:14px;
+    padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.08);
+    font-size:14px; color:rgba(255,255,255,.85);
+  }
+  #s11 ul.steps li .step-num {
+    background: var(--intel-blue); color:white; border-radius:50%;
+    width:26px; height:26px; display:flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:700; flex-shrink:0;
+  }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<div class="deck">
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       SLIDE 1 — Title
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="slide active" id="s1">
+    <div class="intel-logo">intel</div>
+    <div class="title-wrap">
+      <div class="eyebrow">R3 Release · CP Zone · ITC1</div>
+      <h1>DBT Test Engine <span>powered by AI</span></h1>
+      <p class="subtitle">
+        Intelligent, self-diagnosing data quality validation for CP zone Databricks views<br>
+        — schema compliance · null checks · uniqueness · source-to-target count verification
+      </p>
+      <div class="meta-row">
+        <div class="meta-item">🗄️ Azure Databricks (Unity Catalog)</div>
+        <div class="meta-item">⚙️ dbt Core 1.10 + Databricks Adapter 1.11</div>
+        <div class="meta-item">📦 6 Views · 3 Domains</div>
+        <div class="meta-item">📧 Auto-email via Outlook</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       SLIDE 2 — The Challenge
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="slide" id="s2">
+    <div class="slide-header">
+      <span class="section-tag">CONTEXT</span>
+      <h2>The Challenge — What We Were Doing Before</h2>
+    </div>
+    <div class="slide-body two-col" style="align-items:start;">
+      <div>
+        <div class="card" style="border-left:4px solid #e53e3e;margin-bottom:16px;">
+          <h3 style="color:#e53e3e;">❌ Manual / Ad-hoc Testing</h3>
+          <ul class="clean">
+            <li>Manually writing and running spot-check SQL queries against Databricks after each deployment</li>
+            <li>No systematic validation of every column across all 6 views</li>
+            <li>Count comparisons done by hand — querying source and CP view separately and comparing</li>
+            <li>No consistent record of what was tested, when, or what the result was</li>
+            <li>Issues discovered late — often by downstream consumers, not the data engineering team</li>
+          </ul>
+        </div>
+        <div class="card" style="border-left:4px solid #e53e3e;">
+          <h3 style="color:#e53e3e;">❌ Communication Gaps</h3>
+          <ul class="clean">
+            <li>No automated notification when a view had a data quality issue</li>
+            <li>No structured report to share with the team or stakeholders</li>
+            <li>Teams manually sent messages with test results — inconsistent and error-prone</li>
+          </ul>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="border-left:4px solid var(--intel-blue);margin-bottom:16px;">
+          <h3 style="color:var(--intel-dark);">What We Needed</h3>
+          <ul class="clean">
+            <li><strong>Repeatable</strong> — same tests, same standards, every run</li>
+            <li><strong>Comprehensive</strong> — schema, nulls, uniqueness, counts — all in one pass</li>
+            <li><strong>Self-diagnosing</strong> — report should tell you <em>what</em> failed, <em>why</em>, and <em>what to do next</em></li>
+            <li><strong>Source-aware</strong> — count checks must know the actual upstream lineage per view</li>
+            <li><strong>Zero friction</strong> — one command, no manual steps, auto-delivered to inbox</li>
+          </ul>
+        </div>
+        <div class="card" style="background:var(--intel-light);border:1px solid var(--intel-blue);">
+          <h3 style="color:var(--intel-dark);">Views to Validate</h3>
+          <p style="font-size:12px;color:#555;margin-top:4px;line-height:1.6;">
+            6 CP zone views across 3 business domains (Supplier, Customer, Location)
+            served via Databricks SQL, consumed by downstream analytics and BI tools.
+            Each view has a distinct upstream lineage — some from a single stage table,
+            others aggregating two ingest sources via UNION ALL.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       SLIDE 3 — Solution Overview
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="slide" id="s3">
+    <div class="slide-header">
+      <span class="section-tag">SOLUTION</span>
+      <h2>One Command — Full Coverage</h2>
+    </div>
+    <div class="slide-body">
+      <div style="background:#0d1117;border-radius:10px;padding:16px 24px;margin-bottom:22px;">
+        <div style="color:#3fb950;font-family:Consolas,monospace;font-size:13px;margin-bottom:4px;">$ <!-- green prompt --></div>
+        <div style="color:#58a6ff;font-family:Consolas,monospace;font-size:18px;font-weight:700;">./run-tests.sh adb_cp_dev1</div>
+        <div style="color:#8b949e;font-family:Consolas,monospace;font-size:12px;margin-top:6px;">
+          Running dbt tests...<br>
+          Parsing results...<br>
+          Fetching count details from Databricks...<br>
+          Building HTML report...<br>
+          Sending email via Outlook...<br>
+          <span style="color:#3fb950;">✓ Report generated: report.html</span><br>
+          <span style="color:#3fb950;">✓ Email sent to brindha.gopu@intel.com</span>
+        </div>
+      </div>
+
+      <div class="three-col">
+        <div class="stat-box">
+          <div class="num">1</div>
+          <div class="lbl">command to run everything</div>
+        </div>
+        <div class="stat-box">
+          <div class="num">5</div>
+          <div class="lbl">test types applied per view</div>
+        </div>
+        <div class="stat-box">
+          <div class="num">6</div>
+          <div class="lbl">CP views validated end-to-end</div>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;" class="two-col">
+        <div class="card">
+          <h3>What the command triggers</h3>
+          <ul class="clean" style="margin-top:6px;">
+            <li>Runs <code>dbt test --target adb_cp_dev1</code> on all 6 views</li>
+            <li>Captures all PASS / FAIL / ERROR / WARN results from the dbt log</li>
+            <li>Classifies every failure with an error type and fix suggestion</li>
+            <li>For count failures → live query to Databricks for Expected / Got figures</li>
+            <li>Renders a styled HTML report from a template</li>
+            <li>Sends the report by email via Microsoft Outlook COM</li>
+            <li>Retains last 7 log files; older ones are deleted automatically</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Tech stack</h3>
+          <table class="demo-table" style="margin-top:4px;">
+            <tr><td style="font-weight:600;font-size:11px;width:40%;">Orchestration</td><td style="font-size:11px;">bash (345 lines)</td></tr>
+            <tr><td style="font-weight:600;font-size:11px;">Testing engine</td><td style="font-size:11px;">dbt Core 1.10 / databricks-adapter 1.11</td></tr>
+            <tr><td style="font-weight:600;font-size:11px;">DB target</td><td style="font-size:11px;">Azure Databricks (Unity Catalog)</td></tr>
+            <tr><td style="font-weight:600;font-size:11px;">Count enrichment</td><td style="font-size:11px;">python3 + Databricks SQL connector</td></tr>
+            <tr><td style="font-weight:600;font-size:11px;">Report assembly</td><td style="font-size:11px;">python3 + HTML/CSS template</td></tr>
+            <tr><td style="font-weight:600;font-size:11px;">Email delivery</td><td style="font-size:11px;">PowerShell + Outlook COM</td></tr>
+            <tr><td style="font-weight:600;font-size:11px;">Test packages</td><td style="font-size:11px;">dbt_expectations · dbt_utils · dbt_date</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       SLIDE 4 — Architecture
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="slide" id="s4">
+    <div class="slide-header">
+      <span class="section-tag">ARCHITECTURE</span>
+      <h2>Pipeline — From Command to Inbox</h2>
+    </div>
+    <div class="slide-body">
+      <div style="margin-bottom:20px;">
+        <div class="flow">
+          <div class="flow-box dark">$ ./run-tests.sh<br><span style="font-size:10px;opacity:.7;">adb_cp_dev1</span></div>
+          <div class="arrow">→</div>
+          <div class="flow-box"><b>dbt test</b><br><span style="font-size:10px;color:#666;">Databricks</span></div>
+          <div class="arrow">→</div>
+          <div class="flow-box"><b>Log parser</b><br><span style="font-size:10px;color:#666;">bash</span></div>
+          <div class="arrow">→</div>
+          <div class="flow-box amber"><b>Count enricher</b><br><span style="font-size:10px;">python3 → Databricks</span></div>
+          <div class="arrow">→</div>
+          <div class="flow-box"><b>Sort + Re-number</b><br><span style="font-size:10px;color:#666;">sort | awk</span></div>
+          <div class="arrow">→</div>
+          <div class="flow-box"><b>Report builder</b><br><span style="font-size:10px;color:#666;">python3 + template</span></div>
+          <div class="arrow">→</div>
+          <div class="flow-box green"><b>Outlook email</b><br><span style="font-size:10px;">PowerShell COM</span></div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <div class="card" style="margin-bottom:14px;">
+            <h3>Inputs</h3>
+            <table class="demo-table" style="margin-top:4px;">
+              <tr><td style="font-size:11px;font-weight:600;width:38%;">CLI argument</td><td style="font-size:11px;"><code>adb_cp_dev1</code> — selects dbt target from <code>profiles.yml</code></td></tr>
+              <tr><td style="font-size:11px;font-weight:600;">Test definitions</td><td style="font-size:11px;"><code>models/*/schema.yml</code> — column lists, test types, count sources</td></tr>
+              <tr><td style="font-size:11px;font-weight:600;">Custom macro</td><td style="font-size:11px;"><code>macros/test_source_count_matches.sql</code></td></tr>
+              <tr><td style="font-size:11px;font-weight:600;">HTML template</td><td style="font-size:11px;"><code>report-template.html</code> with <code>{{PLACEHOLDER}}</code> tokens</td></tr>
+            </table>
+          </div>
+          <div class="card">
+            <h3>Key design decisions</h3>
+            <ul class="clean" style="margin-top:4px;">
+              <li>Rows written to <code>TMP_UNSORTED</code> with <code>VIEW_NAME\x01&lt;tr&gt;</code> prefix, then sorted so all issues for a view group together</li>
+              <li><code>__BGCOLOR__</code> and <code>__ROWNUM__</code> placeholders replaced post-sort by awk — ensures correct alternating stripe and sequence numbering</li>
+              <li>Python3 heredoc inside bash passes args cleanly — avoids shell-escaping issues with HTML content</li>
+            </ul>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:14px;">
+            <h3>Outputs</h3>
+            <ul class="clean" style="margin-top:4px;">
+              <li><code>report.html</code> — full HTML report, also used as email body</li>
+              <li><code>logs/dbt-test-results-adb_cp_dev1-YYYYMMDD-HHMMSS.txt</code> — raw dbt output</li>
+              <li>Email to <code>brindha.gopu@intel.com</code> with HTML body</li>
+              <li>Auto-cleanup — only last 7 logs retained</li>
+            </ul>
+          </div>
+          <div class="card" style="background:var(--intel-light);">
+            <h3>File inventory</h3>
+            <table class="demo-table" style="margin-top:4px;">
+              <tr><td style="font-size:10.5px;font-family:Consolas;width:50%;">run-tests.sh</td><td style="font-size:10.5px;">Master orchestration (345 lines)</td></tr>
+              <tr><td style="font-size:10.5px;font-family:Consolas;">models/*/schema.yml</td><td style="font-size:10.5px;">Test declarations (3 files)</td></tr>
+              <tr><td style="font-size:10.5px;font-family:Consolas;">macros/test_source_count_matches.sql</td><td style="font-size:10.5px;">Custom count macro</td></tr>
+              <tr><td style="font-size:10.5px;font-family:Consolas;">report-template.html</td><td style="font-size:10.5px;">HTML email template</td></tr>
+              <tr><td style="font-size:10.5px;font-family:Consolas;">dbt_project.yml</td><td style="font-size:10.5px;">Project + schema routing</td></tr>
+              <tr><td style="font-size:10.5px;font-family:Consolas;">profiles.yml</td><td style="font-size:10.5px;">Databricks connection config</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       SLIDE 5 — Views under test
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="slide" id="s5">
+    <div class="slide-header">
+      <span class="section-tag">SCOPE</span>
+      <h2>6 CP Zone Views — 3 Business Domains</h2>
+    </div>
+    <div class="slide-body">
+      <div style="display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap;">
+        <span class="domain-pill domain-supplier">🟣 Supplier</span>
+        <span class="domain-pill domain-customer">🔵 Customer</span>
+        <span class="domain-pill domain-location">🟢 Location</span>
+        <span style="font-size:12px;color:#666;align-self:center;margin-left:8px;">Unity Catalog database: <code>cp_master_data</code></span>
+      </div>
+
+      <div class="view-row" style="border-left-color:#7c3aed;">
+        <div class="vnum">1</div>
+        <div style="flex:1">
+          <div class="vname">intelcorporate_supplier_business_organization_name</div>
+          <div class="vpath">cp_master_data.supplier_cp &nbsp;·&nbsp; source: supplier_stage.supplier_name (RANK dedup of Reltio + ESD ingest UNION)</div>
+        </div>
+        <span class="domain-pill domain-supplier" style="font-size:10px;padding:3px 10px;">Supplier</span>
+      </div>
+
+      <div class="view-row" style="border-left-color:#7c3aed;">
+        <div class="vnum">2</div>
+        <div style="flex:1">
+          <div class="vname">intelcorporate_supplier_certification_detail</div>
+          <div class="vpath">cp_master_data.supplier_cp &nbsp;·&nbsp; source: reltio_ingest.SupplierCertificationProgramAssociation</div>
+        </div>
+        <span class="domain-pill domain-supplier" style="font-size:10px;padding:3px 10px;">Supplier</span>
+      </div>
+
+      <div class="view-row" style="border-left-color:#2b6cb0;">
+        <div class="vnum">3</div>
+        <div style="flex:1">
+          <div class="vname">intelcorporate_direct_customer_profile</div>
+          <div class="vpath">cp_master_data.customer_cp &nbsp;·&nbsp; source: customer_stage.direct_customer_profile</div>
+        </div>
+        <span class="domain-pill domain-customer" style="font-size:10px;padding:3px 10px;">Customer</span>
+      </div>
+
+      <div class="view-row" style="border-left-color:#2b6cb0;">
+        <div class="vnum">4</div>
+        <div style="flex:1">
+          <div class="vname">intelcorporate_direct_customer_detail</div>
+          <div class="vpath">cp_master_data.customer_cp &nbsp;·&nbsp; source: customer_stage.direct_customer_detail</div>
+        </div>
+        <span class="domain-pill domain-customer" style="font-size:10px;padding:3px 10px;">Customer</span>
+      </div>
+
+      <div class="view-row" style="border-left-color:#276749;">
+        <div class="vnum">5</div>
+        <div style="flex:1">
+          <div class="vname">intelcorporate_shipping_point_detail</div>
+          <div class="vpath">cp_master_data.location_cp &nbsp;·&nbsp; source: ZDS_ZXI1_SHPT_ATTR_TEXT (S4 MDG, excl. D-records) ⊕ yds_mdg_yshippnt_attr_text (MDG legacy, excl. plant_code_mapping)</div>
+        </div>
+        <span class="domain-pill domain-location" style="font-size:10px;padding:3px 10px;">Location</span>
+      </div>
+
+      <div class="view-row" style="border-left-color:#276749;">
+        <div class="vnum">6</div>
+        <div style="flex:1">
+          <div class="vname">intelcorporate_storage_location</div>
+          <div class="vpath">cp_master_data.location_cp &nbsp;·&nbsp; source: location_stage.storage_location (aggregates: ZDS_LGORT_ATTR_TEXT + YDS_MDG_0STOR_LOC_ATTR_TEXT)</div>
+        </div>
+        <span class="domain-pill domain-location" style="font-size:10px;padding:3px 10px;">Location</span>
+      </div>
+
+      <div style="margin-top:16px;padding:12px 16px;background:#e6fffa;border-radius:8px;border-left:4px solid #319795;font-size:12px;color:#234e52;">
+        <strong>Source lineage is verified, not assumed.</strong>
+        For each view, the count-check test target was cross-validated against the actual ADO repo SQL — including handling of
+        UNION ALL multi-source views and filter predicates (e.g. <code>ODQ_CHANGEMODE != 'D'</code>).
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       SLIDE 6 — Test coverage
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="slide" id="s6">
+    <div class="slide-header">
+      <span class="section-tag">TEST COVERAGE</span>
+      <h2>5 Test Types Applied Across All Views</h2>
+    </div>
+    <div class="slide-body">
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px;">
+        <div class="test-card" style="border-top-color:#7c3aed;">
+          <div class="tc-icon">📋</div>
+          <div class="tc-name">Column Completeness</div>
+          <div class="tc-pkg">dbt_expectations</div>
+          <div class="tc-desc">All columns declared in the mapping spec must exist in the live view. Catches any deployment that omits or renames a column.</div>
+          <div class="tc-cols"><span class="tc-col">expect_columns_to_exist</span></div>
+        </div>
+
+        <div class="test-card" style="border-top-color:#e53e3e;">
+          <div class="tc-icon">🚫</div>
+          <div class="tc-name">NOT NULL / Mandatory Fields</div>
+          <div class="tc-pkg">dbt built-in</div>
+          <div class="tc-desc">Primary keys, effective dates, and audit fields must never be null. Applied to 5–8 critical columns per view.</div>
+          <div class="tc-cols">
+            <span class="tc-col">supplier_id</span>
+            <span class="tc-col">plant_cd</span>
+            <span class="tc-col">create_agent_id</span>
+            <span class="tc-col">certification_dt</span>
+          </div>
+        </div>
+
+        <div class="test-card" style="border-top-color:#dd6b20;">
+          <div class="tc-icon">🔑</div>
+          <div class="tc-name">Uniqueness</div>
+          <div class="tc-pkg">dbt built-in</div>
+          <div class="tc-desc">Columns declared as unique keys must contain no duplicate values. Validates PK integrity post-deployment.</div>
+          <div class="tc-cols"><span class="tc-col">unique</span></div>
+        </div>
+
+        <div class="test-card" style="border-top-color:#2b6cb0;">
+          <div class="tc-icon">🔗</div>
+          <div class="tc-name">Referential Integrity</div>
+          <div class="tc-pkg">dbt built-in</div>
+          <div class="tc-desc">FK-style checks — values in one view's column must exist in a reference dataset. Validates cross-view consistency.</div>
+          <div class="tc-cols"><span class="tc-col">relationships</span></div>
+        </div>
+
+        <div class="test-card" style="border-top-color:#276749;">
+          <div class="tc-icon">🔢</div>
+          <div class="tc-name">Source-to-Target Count</div>
+          <div class="tc-pkg">Custom macro</div>
+          <div class="tc-desc">CP view row count must equal the upstream source count. Catches truncation, duplication, or filter drift. Supports single-source and multi-source UNION ALL.</div>
+          <div class="tc-cols"><span class="tc-col">source_count_matches</span></div>
+        </div>
+      </div>
+
+      <div class="card" style="background:var(--intel-light);">
+        <h3>Coverage matrix</h3>
+        <table class="demo-table" style="margin-top:8px;">
+          <thead>
+            <tr>
+              <th>View</th>
+              <th style="text-align:center;">Column Check</th>
+              <th style="text-align:center;">NOT NULL</th>
+              <th style="text-align:center;">Unique</th>
+              <th style="text-align:center;">Relationships</th>
+              <th style="text-align:center;">Count Check</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="font-size:11px;font-family:Consolas;">supplier_business_organization_name</td><td style="text-align:center;">✅</td><td style="text-align:center;">✅</td><td style="text-align:center;">✅</td><td style="text-align:center;">—</td><td style="text-align:center;">✅</td></tr>
+            <tr><td style="font-size:11px;font-family:Consolas;">supplier_certification_detail</td><td style="text-align:center;">✅</td><td style="text-align:center;">✅</td><td style="text-align:center;">—</td><td style="text-align:center;">—</td><td style="text-align:center;">✅</td></tr>
+            <tr><td style="font-size:11px;font-family:Consolas;">direct_customer_profile</td><td style="text-align:center;">✅</td><td style="text-align:center;">✅</td><td style="text-align:center;">✅</td><td style="text-align:center;">—</td><td style="text-align:center;">✅</td></tr>
+            <tr><td style="font-size:11px;font-family:Consolas;">direct_customer_detail</td><td style="text-align:center;">✅</td><td style="text-align:center;">✅</td><td style="text-align:center;">—</td><td style="text-align:center;">—</td><td style="text-align:center;">✅</td></tr>
+            <tr><td style="font-size:11px;font-family:Consolas;">shipping_point_detail</td><td style="text-align:center;">✅</td><td style="text-align:center;">✅</td><td style="text-align:center;">—</td><td style="text-align:center;">—</td><td style="text-align:center;">✅ (multi-source)</td></tr>
+            <tr><td style="font-size:11px;font-family:Consolas;">storage_location</td><td style="text-align:center;">✅</td><td style="text-align:center;">✅</td><td style="text-align:center;">—</td><td style="text-align:center;">—</td><td style="text-align:center;">✅</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       SLIDE 7 — Custom macro deep dive
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="slide" id="s7">
+    <div class="slide-header">
+      <span class="section-tag">DEEP DIVE</span>
+      <h2>Custom Macro — source_count_matches</h2>
+    </div>
+    <div class="slide-body two-col" style="align-items:start;">
+      <div>
+        <div class="card" style="margin-bottom:14px;">
+          <h3>What it does</h3>
+          <ul class="clean" style="margin-top:6px;">
+            <li>Counts rows in the CP view (<code>model_row_count</code>)</li>
+            <li>Counts rows in the upstream source (<code>source_row_count</code>)</li>
+            <li>CROSS JOINs and computes the difference</li>
+            <li>Test fails (returns rows) if <code>row_difference != 0</code></li>
+            <li>Error message embedded: <code>'Expected: ' || source_row_count || ', Got: ' || model_row_count</code></li>
+          </ul>
+        </div>
+        <div class="card" style="margin-bottom:14px;">
+          <h3>Two modes</h3>
+          <div style="margin-top:8px;">
+            <div style="background:#e6fffa;border-radius:6px;padding:10px 12px;margin-bottom:8px;border-left:3px solid #319795;">
+              <div style="font-weight:600;font-size:12px;color:#234e52;margin-bottom:4px;">Mode 1 — Single source</div>
+              <div style="font-size:11px;color:#376470;">Pass <code>source_schema</code> + <code>source_table</code>.<br>Optional <code>where_clause</code> filter.<br>Used for: customer_profile, customer_detail, supplier_name, storage_location</div>
+            </div>
+            <div style="background:var(--amber-bg);border-radius:6px;padding:10px 12px;border-left:3px solid #ffc107;">
+              <div style="font-weight:600;font-size:12px;color:var(--amber);margin-bottom:4px;">Mode 2 — Multi-source UNION ALL</div>
+              <div style="font-size:11px;color:#856404;">Pass raw <code>source_count_sql</code> — any SQL returning <code>source_row_count</code>.<br>Used for: shipping_point_detail (S4 MDG + MDG legacy with different filter predicates)</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Test metadata (schema.yml)</h3>
+          <div class="code-block" style="font-size:10.5px;padding:10px 14px;margin-top:6px;">
+<span class="cmt">- source_count_matches:</span>
+    <span class="kw">name:</span> <span class="str">count_check_intelcorporate_supplier_business_organization_name</span>
+    <span class="kw">meta:</span>
+      <span class="kw">description:</span> <span class="str">"Count check between source and target"</span>
+      <span class="kw">test_category:</span> <span class="str">count_check</span>
+    <span class="kw">arguments:</span>
+      <span class="kw">source_schema:</span> <span class="str">"cp_master_data.supplier_stage"</span>
+      <span class="kw">source_table:</span> <span class="str">"supplier_name"</span></div>
+        </div>
+      </div>
+      <div>
+        <div style="margin-bottom:6px;font-size:12px;font-weight:600;color:#444;">Macro SQL (Jinja template)</div>
+        <div class="code-block" style="font-size:11px;line-height:1.6;">
+<span class="cmt">{% test source_count_matches(</span>
+<span class="cmt">    model, source_schema='',</span>
+<span class="cmt">    source_table='', where_clause='',</span>
+<span class="cmt">    source_count_sql='') %}</span>
+
+<span class="kw">WITH</span> model_count <span class="kw">AS</span> (
+    <span class="kw">SELECT</span> <span class="fn">COUNT</span>(*) <span class="kw">as</span> model_row_count
+    <span class="kw">FROM</span> {{ model }}
+),
+source_count <span class="kw">AS</span> (
+    <span class="cmt">{% if source_count_sql %}</span>
+    {{ source_count_sql }}
+    <span class="cmt">{% else %}</span>
+    <span class="kw">SELECT</span> <span class="fn">COUNT</span>(*) <span class="kw">as</span> source_row_count
+    <span class="kw">FROM</span> {{ source_schema }}.{{ source_table }}
+    <span class="cmt">{% if where_clause %}</span>
+      <span class="kw">WHERE</span> {{ where_clause }}
+    <span class="cmt">{% endif %}</span>
+    <span class="cmt">{% endif %}</span>
+),
+comparison <span class="kw">AS</span> (
+    <span class="kw">SELECT</span>
+        m.model_row_count,
+        s.source_row_count,
+        m.model_row_count - s.source_row_count
+            <span class="kw">as</span> row_difference
+    <span class="kw">FROM</span> model_count m
+    <span class="kw">CROSS JOIN</span> source_count s
+)
+<span class="kw">SELECT</span> *,
+    <span class="str">'Expected: '</span> || source_row_count
+    || <span class="str">', Got: '</span> || model_row_count
+        <span class="kw">as</span> error_message
+<span class="kw">FROM</span> comparison
+<span class="kw">WHERE</span> row_difference != <span class="num">0</span>
+<span class="cmt">{% endtest %}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       SLIDE 8 — Email report preview
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="slide" id="s8">
+    <div class="slide-header">
+      <span class="section-tag">OUTPUT</span>
+      <h2>HTML Email Report — What the Team Receives</h2>
+    </div>
+    <div class="slide-body two-col" style="align-items:start;gap:18px;">
+      <div style="grid-column:1/2;">
+        <div class="report-preview">
+          <div class="rp-header">
+            <div class="rp-title">R3 ITC1 Testing — dbt Test Results</div>
+            <div class="rp-meta">Test Environment: Dev1 &nbsp;|&nbsp; Target: adb_cp_dev1 &nbsp;|&nbsp; 2026-02-24 10:15:34</div>
+            <div class="rp-badges">
+              <span class="rp-badge" style="background:#fed7d7;color:#742a2a;">TESTS FAILED</span>
+              <span class="rp-badge" style="background:#bee3f8;color:#2a4365;">Total: 48</span>
+              <span class="rp-badge" style="background:#c6f6d5;color:#22543d;">Pass: 44</span>
+              <span class="rp-badge" style="background:#fed7d7;color:#742a2a;">Errors: 4</span>
+              <span class="rp-badge" style="background:#fefcbf;color:#744210;">Warn: 0</span>
+            </div>
+          </div>
+          <div class="rp-table-wrap">
+            <h4>◉ Test Failures (4 issues) — sorted by view name</h4>
+            <table class="rp-tbl">
+              <thead>
+                <tr>
+                  <th style="width:28px;">#</th>
+                  <th style="width:26%;">View</th>
+                  <th style="width:22%;">Test</th>
+                  <th style="width:80px;">Type</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="text-align:center;"><b>1</b></td>
+                  <td style="font-family:Consolas;font-size:10px;">intelcorporate_direct_customer_detail</td>
+                  <td style="font-size:10px;">Count check between source and target</td>
+                  <td><span class="err-badge eb-yellow">DATA QUALITY</span></td>
+                  <td style="font-size:10px;"><b>1 record(s)</b> failed source-to-target count check &nbsp;<span class="count-det">Expected: 84210, Got: 84188</span></td>
+                </tr>
+                <tr style="background:#f8f9fa;">
+                  <td style="text-align:center;"><b>2</b></td>
+                  <td style="font-family:Consolas;font-size:10px;">intelcorporate_direct_customer_profile</td>
+                  <td style="font-size:10px;">Confirm the Column list as per the mapping</td>
+                  <td><span class="err-badge eb-yellow">DATA QUALITY</span></td>
+                  <td style="font-size:10px;"><b>2 record(s)</b> failed column existence check — columns missing from view</td>
+                </tr>
+                <tr>
+                  <td style="text-align:center;"><b>3</b></td>
+                  <td style="font-family:Consolas;font-size:10px;">intelcorporate_supplier_business_organization_name</td>
+                  <td style="font-size:10px;">NULL value check</td>
+                  <td><span class="err-badge eb-yellow">DATA QUALITY</span></td>
+                  <td style="font-size:10px;"><b>3 record(s)</b> failed NULL value check on column <code style="background:#ffe6e6;padding:1px 4px;">supplier_nm</code></td>
+                </tr>
+                <tr style="background:#f8f9fa;">
+                  <td style="text-align:center;"><b>4</b></td>
+                  <td style="font-family:Consolas;font-size:10px;">intelcorporate_supplier_certification_detail</td>
+                  <td style="font-size:10px;">Count check between source and target</td>
+                  <td><span class="err-badge eb-yellow">DATA QUALITY</span></td>
+                  <td style="font-size:10px;"><b>1 record(s)</b> failed source-to-target count check &nbsp;<span class="count-det">Expected: 161, Got: 500</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="margin-bottom:14px;">
+          <h3>Report sections</h3>
+          <ul class="clean" style="margin-top:6px;">
+            <li><strong>Header</strong> — target, timestamp, PASS/FAIL badge</li>
+            <li><strong>Metrics bar</strong> — total · passed · errors · warnings · duration</li>
+            <li><strong>Views tested</strong> — colour-coded domain badges</li>
+            <li><strong>Issue table</strong> — sorted by view name, numbered, striped</li>
+            <li><strong>Fix SQL</strong> — compiled dbt SQL shown inline per failure</li>
+            <li><strong>Raw log</strong> — first 500 lines of dbt output</li>
+          </ul>
+        </div>
+        <div class="card" style="margin-bottom:14px;">
+          <h3>Sort design</h3>
+          <ul class="clean" style="margin-top:6px;">
+            <li>All error rows are written to a temp file with a sort key prefix: <code>VIEW_NAME\x01&lt;tr&gt;...</code></li>
+            <li><code>sort -k1,1</code> groups all issues for each view together</li>
+            <li><code>awk</code> then re-applies row numbers and alternating row colours after sorting</li>
+            <li>ERROR-type rows (compilation/DB errors) sort last with a <code>~</code> prefix</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Count detail enrichment</h3>
+          <p style="font-size:12px;color:#555;margin-top:4px;line-height:1.5;">
+            For count-check failures, a Python script reads the compiled SQL from <code>target/compiled/</code>,
+            connects to Databricks via HTTP SQL API using credentials from <code>profiles.yml</code>,
+            runs the query, and extracts the <code>source_row_count</code> and <code>model_row_count</code>
+            to display as the <span class="count-det">Expected: X, Got: Y</span> amber badge.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       SLIDE 9 — Error classification
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="slide" id="s9">
+    <div class="slide-header">
+      <span class="section-tag">INTELLIGENCE</span>
+      <h2>Self-Diagnosing Error Classification</h2>
+    </div>
+    <div class="slide-body">
+      <p style="font-size:13px;color:#555;margin-bottom:18px;">
+        The report parser does not just list failures — it inspects the dbt log and classifies
+        each issue with an actionable description and a concrete fix command.
+      </p>
+      <table class="demo-table">
+        <thead>
+          <tr>
+            <th style="width:70px;">Badge</th>
+            <th style="width:160px;">Error type</th>
+            <th>How it's detected (log pattern)</th>
+            <th>Description shown in report</th>
+            <th>Fix shown in report</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="err-badge eb-yellow">DATA QUALITY</span></td>
+            <td style="font-size:11px;">Count mismatch</td>
+            <td style="font-size:11px;font-family:Consolas;">TEST_NAME == count_check_*</td>
+            <td style="font-size:11px;"><b>N record(s)</b> failed source-to-target count check <span class="count-det" style="font-size:9px;">Expected: X, Got: Y</span></td>
+            <td style="font-size:11px;">Compiled SQL shown inline</td>
+          </tr>
+          <tr>
+            <td><span class="err-badge eb-yellow">DATA QUALITY</span></td>
+            <td style="font-size:11px;">Column missing</td>
+            <td style="font-size:11px;font-family:Consolas;">TEST_NAME == *expect_columns*</td>
+            <td style="font-size:11px;"><b>N record(s)</b> failed column existence check</td>
+            <td style="font-size:11px;">Compiled SQL shown inline</td>
+          </tr>
+          <tr>
+            <td><span class="err-badge eb-yellow">DATA QUALITY</span></td>
+            <td style="font-size:11px;">NULL value</td>
+            <td style="font-size:11px;font-family:Consolas;">TEST_NAME == *not_null*</td>
+            <td style="font-size:11px;">Column name extracted and highlighted in red</td>
+            <td style="font-size:11px;">Compiled SQL shown inline</td>
+          </tr>
+          <tr>
+            <td><span class="err-badge eb-red">VIEW NOT FOUND</span></td>
+            <td style="font-size:11px;">View not deployed</td>
+            <td style="font-size:11px;font-family:Consolas;">TABLE_OR_VIEW_NOT_FOUND in log</td>
+            <td style="font-size:11px;">View name extracted and shown in code tag</td>
+            <td style="font-size:11px;"><code>dbt run --target adb_cp_dev1</code></td>
+          </tr>
+          <tr>
+            <td><span class="err-badge eb-red">COLUMN NOT FOUND</span></td>
+            <td style="font-size:11px;">Schema drift</td>
+            <td style="font-size:11px;font-family:Consolas;">UNRESOLVED_COLUMN in log</td>
+            <td style="font-size:11px;">Wrong column name + Databricks suggestions both shown</td>
+            <td style="font-size:11px;">Update schema.yml with correct column names</td>
+          </tr>
+          <tr>
+            <td><span class="err-badge eb-red">MISSING PACKAGE</span></td>
+            <td style="font-size:11px;">dbt deps not run</td>
+            <td style="font-size:11px;font-family:Consolas;">dbt_expectations.*is undefined</td>
+            <td style="font-size:11px;">dbt package not installed</td>
+            <td style="font-size:11px;"><code>dbt deps</code></td>
+          </tr>
+          <tr>
+            <td><span class="err-badge eb-red">COMPILATION ERROR</span></td>
+            <td style="font-size:11px;">YAML/Jinja syntax</td>
+            <td style="font-size:11px;font-family:Consolas;">Compilation Error in log</td>
+            <td style="font-size:11px;">Test syntax or configuration error</td>
+            <td style="font-size:11px;">Check schema.yml syntax</td>
+          </tr>
+          <tr>
+            <td><span class="err-badge eb-red">DATABASE ERROR</span></td>
+            <td style="font-size:11px;">Connection / SQL error</td>
+            <td style="font-size:11px;font-family:Consolas;">(fallback)</td>
+            <td style="font-size:11px;">Connection or query error — check execution log</td>
+            <td style="font-size:11px;"><code>dbt debug --target adb_cp_dev1</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       SLIDE 10 — Advantages
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="slide" id="s10">
+    <div class="slide-header">
+      <span class="section-tag">ADVANTAGES</span>
+      <h2>Why This Approach Works</h2>
+    </div>
+    <div class="slide-body">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px;">
+        <div class="adv-card">
+          <div class="ac-head"><span class="ac-icon">⚡</span><span class="ac-title">Zero friction</span></div>
+          <ul class="clean">
+            <li>One command does everything — test, parse, enrich, report, email</li>
+            <li>No manual steps, no SQL clients to open, no spreadsheets to update</li>
+            <li>Works from WSL bash inside VS Code on Windows</li>
+          </ul>
+        </div>
+        <div class="adv-card">
+          <div class="ac-head"><span class="ac-icon">🔍</span><span class="ac-title">Self-diagnosing</span></div>
+          <ul class="clean">
+            <li>Not just "test X failed" — tells you the error type, what column, what counts</li>
+            <li>Every row has an exact fix command or SQL to investigate</li>
+            <li>Count detail (Expected / Got) requires no additional Databricks querying</li>
+          </ul>
+        </div>
+        <div class="adv-card">
+          <div class="ac-head"><span class="ac-icon">📐</span><span class="ac-title">Lineage-accurate</span></div>
+          <ul class="clean">
+            <li>Count tests wired to actual upstream stage/ingest tables — not guesses</li>
+            <li>Multi-source UNION ALL views handled with custom SQL expression</li>
+            <li>Source mapping cross-validated against ADO repo SQL</li>
+          </ul>
+        </div>
+        <div class="adv-card">
+          <div class="ac-head"><span class="ac-icon">📈</span><span class="ac-title">Extensible</span></div>
+          <ul class="clean">
+            <li>Add a new view → one .sql model + schema.yml entry</li>
+            <li>Add a new domain → new subfolder under <code>models/</code></li>
+            <li>Custom count logic → use <code>source_count_sql</code> parameter</li>
+          </ul>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="adv-card">
+          <div class="ac-head"><span class="ac-icon">🏛️</span><span class="ac-title">Engineering governance</span></div>
+          <ul class="clean">
+            <li>Every test has a <code>name</code>, <code>meta.description</code>, and <code>test_category</code> in schema.yml — usable for future reporting/filtering pipelines</li>
+            <li>Schema drift is caught immediately — column completeness test vs. mapping spec</li>
+            <li>Last 7 test runs retained as timestamped log files — audit trail</li>
+          </ul>
+        </div>
+        <div class="adv-card">
+          <div class="ac-head"><span class="ac-icon">🗂️</span><span class="ac-title">Report readability</span></div>
+          <ul class="clean">
+            <li>Rows sorted alphabetically by view name — all issues for a view grouped together</li>
+            <li>Sequential row numbering and alternating stripe colours applied post-sort</li>
+            <li>Error type badges colour-coded (yellow = data quality, red = infrastructure)</li>
+            <li>Consistent monospace fonts for code, sans-serif for descriptions</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       SLIDE 11 — Demo / Run it live
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="slide" id="s11">
+    <div class="wrap">
+      <h2>🚀 Let's Run It Live</h2>
+      <p style="color:rgba(255,255,255,.75);font-size:15px;margin-bottom:18px;">From the <code style="color:var(--intel-accent);">view_tests/</code> project directory in a bash terminal:</p>
+      <div class="demo-cmd"><span class="prompt">$ </span>./run-tests.sh adb_cp_dev1</div>
+      <ul class="steps">
+        <li><div class="step-num">1</div> dbt runs all tests against Databricks — results appear in the terminal</li>
+        <li><div class="step-num">2</div> Bash parses the log → classifies every FAIL and ERROR line</li>
+        <li><div class="step-num">3</div> Python connects to Databricks and fetches Expected / Got counts for count failures</li>
+        <li><div class="step-num">4</div> Rows sorted by view name; row numbers and stripe colours applied</li>
+        <li><div class="step-num">5</div> <code style="color:var(--intel-accent);">report.html</code> is generated from the template</li>
+        <li><div class="step-num">6</div> Outlook sends the report email automatically</li>
+      </ul>
+      <p style="color:rgba(255,255,255,.5);font-size:12px;margin-top:10px;">
+        After the run → open <code style="color:#e2c97e;">report.html</code> in a browser to review the full report
+      </p>
+    </div>
+  </div>
+
+</div><!-- /deck -->
+
+<!-- ── nav controls ── -->
+<div id="nav">
+  <button onclick="go(-1)">◀ Prev</button>
+  <span id="counter">1 / 11</span>
+  <button onclick="go(1)">Next ▶</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total  = slides.length;
+  let cur = 0;
+
+  function show(n) {
+    slides[cur].classList.remove('active');
+    cur = (n + total) % total;
+    slides[cur].classList.add('active');
+    document.getElementById('counter').textContent = (cur+1) + ' / ' + total;
+    document.getElementById('progress').style.width = ((cur+1)/total*100) + '%';
+  }
+  function go(dir) { show(cur + dir); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown'  || e.key === ' ') go(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')  go(-1);
+  });
+</script>
+</body>
+</html>

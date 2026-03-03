@@ -1,0 +1,100 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>dbt Test Results - {{TARGET}}</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1400px; margin: 0 auto; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header { background: #fdf6ec; border-bottom: 2px solid #e2c97e; padding: 16px 24px; border-radius: 8px 8px 0 0; }
+        .header-title { font-size: 20px; font-weight: 700; color: #333; margin: 0 0 4px 0; }
+        .header-meta { font-size: 13px; color: #555; margin-bottom: 10px; }
+        .summary-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .summary-badge { padding: 3px 10px; border-radius: 10px; font-size: 13px; font-weight: 600; white-space: nowrap; display: inline-block; }
+        .badge-status-pass { background: #c6f6d5; color: #22543d; }
+        .badge-status-fail { background: #fed7d7; color: #742a2a; }
+        .badge-total { background: #bee3f8; color: #2a4365; }
+        .badge-pass { background: #c6f6d5; color: #22543d; }
+        .badge-error { background: #fed7d7; color: #742a2a; }
+        .badge-warn { background: #fefcbf; color: #744210; }
+        .section { padding: 20px; border-top: 1px solid #ddd; }
+        .section h2 { color: #333; margin-bottom: 15px; border-left: 4px solid #667eea; padding-left: 10px; }
+
+/* View list */
+        .view-container {
+            padding: 5px 15px;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th { background: #343a40; color: white; padding: 12px; text-align: left; font-size: 13px; font-weight: 600; }
+        td { padding: 10px; border: 1px solid #ddd; vertical-align: top; }
+        .log { background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 5px; overflow-x: auto; font-family: 'Courier New', monospace; font-size: 11px; max-height: 400px; overflow-y: auto; line-height: 1.5; }
+        .action-box { background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; border-radius: 5px; margin: 15px 0; }
+        .action-box h3 { color: #856404; margin-top: 0; font-size: 13px; }
+        .action-box ol { margin: 10px 0; padding-left: 25px; }
+        .action-box li { margin: 8px 0; line-height: 1.6; font-size: 11px; }
+        .action-box code { background: white; padding: 2px 6px; border-radius: 3px; font-size: 11px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-title">R3 ITC1 Testing &nbsp;&mdash;&nbsp; dbt Test Results</div>
+            <div class="header-meta">Test Environment: Dev1 &nbsp;|&nbsp; Target: {{TARGET}} &nbsp;|&nbsp; {{TIMESTAMP}}</div>
+            <div class="summary-bar">
+                <span class="summary-badge {{STATUS_CLASS_BADGE}}">{{STATUS_MSG}}</span>
+                <span class="summary-badge badge-total">Total: {{TOTAL_TESTS}}</span>
+                <span class="summary-badge badge-pass">Pass: {{PASS_COUNT}}</span>
+                <span class="summary-badge badge-error">Errors: {{ERROR_COUNT}}</span>
+                <span class="summary-badge badge-warn">Warn: {{WARN_COUNT}}</span>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2><span style='color:#3182ce;font-weight:900;'>&#x25A0;</span> Views Tested</h2>
+            <div class="view-container"><ul style='margin:0;padding-left:20px;'>{{VIEW_BADGES}}</ul></div>
+        </div>
+
+        <div class="section">
+            <h2><span style='color:#e53e3e;font-weight:900;'>&#x25CF;</span> Test Failures ({{ERROR_COUNT}} issues)</h2>
+            <p style="margin: 10px 0; color: #6c757d;">Found <b>{{DATA_QUALITY_ISSUES}}</b> data quality issues, <b>{{COMPILATION_ERRORS}}</b> compilation errors, and <b>{{DATABASE_ERRORS}}</b> database errors</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 4%;">#</th>
+                        <th style="width: 16%;">View</th>
+                        <th style="width: 22%;">Test Name</th>
+                        <th style="width: 12%;">Issue Type</th>
+                        <th style="width: 22%;">Description</th>
+                        <th style="width: 24%;">Action / Query</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{ERROR_ROWS}}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <div class="action-box">
+                <h3><span style='color:#856404;'>&#9654;</span> Quick Fix Steps</h3>
+                <ol>
+                    <li><b>Data Quality Issues:</b> In the "Action / Query" column above, the SQL query is shown directly. Copy and run it in Databricks to see the exact records with the data quality issue.</li>
+                    <li><b>Missing Packages:</b> Create <code>packages.yml</code> with dbt_utils and dbt_expectations, then run <code>dbt deps</code></li>
+                    <li><b>View Not Found:</b> Run <code>dbt run --target {{TARGET}}</code> to materialize views in database</li>
+                    <li><b>Column Mismatches:</b> Run <code>DESCRIBE table_name</code> in Databricks to see actual column names, then update schema.yml</li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2><span style='color:#555;font-weight:900;'>&#x2261;</span> Execution Log (Duration: {{DURATION}})</h2>
+            <div class="log">{{LOG_ESCAPED}}</div>
+        </div>
+
+        <div style="padding: 20px; text-align: center; background: #f8f9fa; color: #6c757d; font-size: 12px; border-radius: 0 0 8px 8px;">
+            Generated by dbt Test Framework | {{FOOTER_TIMESTAMP}}
+        </div>
+    </div>
+</body>
+</html>

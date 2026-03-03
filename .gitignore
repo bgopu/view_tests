@@ -1,0 +1,23 @@
+# Credentials - NEVER commit
+profiles.yml
+
+# dbt artifacts
+target/
+dbt_packages/
+dbt_internal_packages/
+
+# Python virtual environment
+.venv/
+__pycache__/
+*.pyc
+
+# Logs
+logs/
+
+# Excel lock files
+~$*.xlsx
+~$*.xls
+
+# OS
+.DS_Store
+Thumbs.db
