@@ -1,0 +1,116 @@
+version: 2
+models:
+- name: intelcorporate_supplier_business_organization_name
+  description: 'Intel Corporate Supplier Business Organization Name
+
+    Contains supplier business names with different name types
+
+    '
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - effective_start_dtm
+        - effective_end_dtm
+        - supplier_nm
+        - trusted_source_cd
+        - business_name_type_nm
+        - trusted_source_nm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+        - mview_ts
+        - eca_xfrm_create_utc_dtm
+        - eca_xfrm_update_utc_dtm
+  - source_count_matches:
+      name: count_check_intelcorporate_supplier_business_organization_name
+      arguments:
+        source_schema: cp_master_data.supplier_stage
+        source_table: supplier_name
+      config:
+        meta:
+          description: 'Count check between source and target: supplier_stage.supplier_name
+            row count must match intelcorporate_supplier_business_organization_name'
+          test_category: count_check
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_supplier_business_organization_name
+      arguments:
+        column_list:
+        - supplier_id
+        - business_name_type_nm
+        - effective_start_dtm
+      config:
+        meta:
+          description: 'Duplicate check: supplier_id + business_name_type_nm + effective_start_dtm
+            must be unique'
+          test_category: duplicate_check
+  columns:
+  - name: source_system_nm
+    description: Source system name
+    data_type: string
+  - name: supplier_id
+    description: Supplier identifier
+    data_type: int
+    tests:
+    - not_null
+  - name: effective_start_dtm
+    description: Effective start datetime
+    data_type: timestamp
+    tests:
+    - not_null
+  - name: effective_end_dtm
+    description: Effective end datetime
+    data_type: timestamp
+  - name: supplier_nm
+    description: Supplier name
+    data_type: string
+    tests:
+    - not_null
+  - name: trusted_source_cd
+    description: Trusted source code
+    data_type: string
+    tests:
+    - not_null
+  - name: business_name_type_nm
+    description: Business name type name
+    data_type: string
+    tests:
+    - not_null
+  - name: trusted_source_nm
+    description: Trusted source name
+    data_type: string
+  - name: create_agent_id
+    description: Create agent identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: create_dtm
+    description: Create datetime
+    data_type: timestamp
+  - name: change_agent_id
+    description: Change agent identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: change_dtm
+    description: Change datetime
+    data_type: timestamp
+  - name: mview_ts
+    description: Materialized view timestamp
+    data_type: string
+  - name: eca_xfrm_create_utc_dtm
+    description: ECA transform create UTC datetime
+    data_type: timestamp
+  - name: eca_xfrm_update_utc_dtm
+    description: ECA transform update UTC datetime
+    data_type: timestamp
+  config:
+    meta:
+      domain: Supplier
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_cp.intelcorporate_supplier_business_organization_name

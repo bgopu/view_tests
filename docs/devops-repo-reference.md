@@ -33,7 +33,7 @@ $uri = "https://dev.azure.com/CPCloudAnalytics/<PROJECT>/_apis/git/repositories/
 
 ### 4. Create/update:
   - `models/<domain>/intelcorporate_<view_name>.sql`
-  - `models/<domain>/schema.yml`  (3 tests: expect_columns_to_exist, no_duplicates, source_count_matches)
+  - `models/<domain>/intelcorporate_<view_name>.yml`  (one yml per view — 3 tests: expect_columns_to_exist, no_duplicates, source_count_matches)
   - `dbt_project.yml`  ensure domain entry: `<domain>: +schema: <domain>_cp`
 
 ### 5. Natural key for no_duplicates → check mapping doc "Primary Key" column or use item_id+plant_cd pattern
@@ -106,24 +106,52 @@ for i, row in enumerate(ws.iter_rows(values_only=True)):
 SELECT * FROM cp_master_data.<domain>_cp.intelcorporate_<view_name>
 ```
 
-### schema.yml test structure (3 tests per model)
+### Per-view yml file — one file per view (3 tests per model)
+File: `models/<domain>/intelcorporate_<view_name>.yml`
+
 ```yaml
-tests:
+version: 2
+models:
+- name: intelcorporate_<view_name>
+  description: <View description>
+  tests:
   - expect_columns_to_exist:           # columns from Excel mapping doc (NOT SQL aliases)
       arguments:
-        column_list: [col1, col2, ...]
+        column_list:
+        - col1
+        - col2
   - no_duplicates:
       name: duplicate_check_intelcorporate_<view_name>
+      config:
+        meta:
+          description: Duplicate check on <pk_col>
+          test_category: duplicate_check
       arguments:
-        column_list: [<primary_key_cols>]   # from mapping doc PK columns
+        column_list:
+        - <primary_key_col>            # from mapping doc PK columns
   - source_count_matches:
       name: count_check_intelcorporate_<view_name>
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
       arguments:
-        source_schema: "cp_master_data.<schema>"  # from DevOps SQL FROM clause
-        source_table: "<table>"
-        # where_clause: "<filter>"              # only if SQL has a WHERE on source
-        # source_count_sql: |                   # only if UNION ALL multi-source
+        source_schema: cp_master_data.<schema>   # from DevOps SQL FROM clause
+        source_table: <table>
+        # where_clause: <filter>               # only if SQL has a WHERE on source
+        # source_count_sql: |                  # only if UNION ALL multi-source
         #   SELECT (...) + (...) as source_row_count
+  config:
+    meta:
+      domain: <Domain>
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.<domain>_cp.intelcorporate_<view_name>
+  columns:
+  - name: <col_name>
+    description: <description>
+    data_type: string
 ```
 
 ### dbt_project.yml — add domain entry

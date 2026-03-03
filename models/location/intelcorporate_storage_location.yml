@@ -1,0 +1,225 @@
+version: 2
+models:
+- name: intelcorporate_storage_location
+  description: 'Intel Corporate Storage Location
+
+    Contains storage location attributes, address information, and operational indicators
+
+    '
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - plant_cd
+        - storage_location_cd
+        - address_sequence_nbr
+        - storage_location_nm
+        - freezing_book_inventory_allowed_ind
+        - negative_stocks_allowed_ind
+        - authorization_ind
+        - handling_unit_requirement_ind
+        - storage_location_material_requirement_planning_ind
+        - addressee_name_line_one_txt
+        - addressee_name_line_two_txt
+        - addressee_name_line_three_txt
+        - addressee_name_line_four_txt
+        - search_term_one_txt
+        - search_term_two_txt
+        - addressee_care_of_nm
+        - street_address_line_one_txt
+        - street_address_line_two_txt
+        - street_address_line_three_txt
+        - street_address_line_four_txt
+        - street_address_line_five_txt
+        - district_nm
+        - city_nm
+        - country_subdivision_cd
+        - country_cd
+        - country_nm
+        - postal_cd
+        - time_zone_cd
+        - storage_location_status_cd
+        - storage_location_effective_start_dt
+        - storage_location_effective_end_dt
+        - storage_location_type_cd
+        - worldwide_indirect_inventory_next_generation_system_server_id
+        - storage_location_shareable_ind
+        - bunker_ind
+        - copper_ind
+        - harvest_ind
+        - linkage_storage_location_cd
+        - supplier_id
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelcorporate_storage_location
+      arguments:
+        source_schema: cp_master_data.location_stage
+        source_table: storage_location
+      config:
+        meta:
+          description: 'Count check between source and target: location_stage.storage_location
+            row count must match intelcorporate_storage_location'
+          test_category: count_check
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_storage_location
+      arguments:
+        column_list:
+        - plant_cd
+        - storage_location_cd
+        - address_sequence_nbr
+      config:
+        meta:
+          description: 'Duplicate check: plant_cd + storage_location_cd + address_sequence_nbr
+            must be unique'
+          test_category: duplicate_check
+  columns:
+  - name: plant_cd
+    description: Plant code (primary key)
+    data_type: string
+    tests:
+    - not_null
+  - name: storage_location_cd
+    description: Storage location code (primary key)
+    data_type: string
+    tests:
+    - not_null
+  - name: address_sequence_nbr
+    description: Address sequence number (primary key)
+    data_type: string
+    tests:
+    - not_null
+  - name: storage_location_nm
+    description: Storage location description
+    data_type: string
+  - name: freezing_book_inventory_allowed_ind
+    description: Freezing book inventory balance allowed in storage location indicator
+    data_type: string
+  - name: negative_stocks_allowed_ind
+    description: Negative stocks allowed in storage location indicator
+    data_type: string
+  - name: authorization_ind
+    description: Storage location authorization for goods movements active indicator
+    data_type: string
+  - name: handling_unit_requirement_ind
+    description: Handling unit requirement indicator
+    data_type: string
+  - name: storage_location_material_requirement_planning_ind
+    description: Storage location MRP indicator
+    data_type: string
+  - name: addressee_name_line_one_txt
+    description: Addressee name line 1
+    data_type: string
+  - name: addressee_name_line_two_txt
+    description: Addressee name line 2
+    data_type: string
+  - name: addressee_name_line_three_txt
+    description: Addressee name line 3
+    data_type: string
+  - name: addressee_name_line_four_txt
+    description: Addressee name line 4
+    data_type: string
+  - name: search_term_one_txt
+    description: Search term 1
+    data_type: string
+  - name: search_term_two_txt
+    description: Search term 2
+    data_type: string
+  - name: addressee_care_of_nm
+    description: Addressee c/o name
+    data_type: string
+  - name: street_address_line_one_txt
+    description: Street address line 1
+    data_type: string
+  - name: street_address_line_two_txt
+    description: Street address line 2
+    data_type: string
+  - name: street_address_line_three_txt
+    description: Street address line 3
+    data_type: string
+  - name: street_address_line_four_txt
+    description: Street address line 4
+    data_type: string
+  - name: street_address_line_five_txt
+    description: Street address line 5
+    data_type: string
+  - name: district_nm
+    description: District name
+    data_type: string
+  - name: city_nm
+    description: City name
+    data_type: string
+  - name: country_subdivision_cd
+    description: Country subdivision (state, province, county) code
+    data_type: string
+  - name: country_cd
+    description: Country/region key
+    data_type: string
+  - name: postal_cd
+    description: City postal code
+    data_type: string
+  - name: time_zone_cd
+    description: Address time zone code
+    data_type: string
+  - name: storage_location_status_cd
+    description: Storage location status code
+    data_type: string
+  - name: storage_location_effective_start_dt
+    description: Storage location effective start date
+    data_type: date
+  - name: storage_location_effective_end_dt
+    description: Storage location effective end date
+    data_type: date
+  - name: storage_location_type_cd
+    description: Storage location type code
+    data_type: string
+  - name: worldwide_indirect_inventory_next_generation_system_server_id
+    description: Worldwide indirect inventory next generation system (WIINGS) server
+      identifier
+    data_type: string
+  - name: storage_location_shareable_ind
+    description: Storage location shareable indicator
+    data_type: string
+  - name: bunker_ind
+    description: Bunker indicator
+    data_type: string
+  - name: copper_ind
+    description: Copper indicator
+    data_type: string
+  - name: harvest_ind
+    description: Harvest indicator
+    data_type: string
+  - name: linkage_storage_location_cd
+    description: Linkage storage location code
+    data_type: string
+  - name: supplier_id
+    description: Supplier identifier
+    data_type: string
+  - name: create_agent_id
+    description: Created by agent identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: create_dtm
+    description: Created datetime
+    data_type: timestamp
+  - name: change_agent_id
+    description: Changed by agent identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: change_dtm
+    description: Changed datetime
+    data_type: timestamp
+  - name: country_nm
+    description: Country name
+    data_type: string
+  config:
+    meta:
+      domain: Location
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.location_cp.intelcorporate_storage_location

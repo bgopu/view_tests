@@ -14,10 +14,6 @@ __pycache__/
 # Logs
 logs/
 
-# Excel lock files
-~$*.xlsx
-~$*.xls
-
 # OS
 .DS_Store
 Thumbs.db
