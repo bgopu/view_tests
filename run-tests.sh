@@ -176,7 +176,22 @@ PYEOF
     [[ "$TEST_NAME" == *"expect_columns_to_exist"* ]] && DISPLAY_TEST_NAME="Confirm the Column list as per the mapping"
     [[ "$TEST_NAME" == count_check_* || "$TEST_NAME" == *"source_count_matches"* ]] && DISPLAY_TEST_NAME="Count check between source and target"
 
-    printf '%s\x01%s\n' "${VIEW_NAME:-_unknown}" "<tr style='background: __BGCOLOR__;'><td style='padding:10px;border:1px solid #ddd;text-align:center;'><b>__ROWNUM__</b></td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;font-family:monospace;'>$VIEW_NAME</td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;'>$DISPLAY_TEST_NAME</td><td style='padding:10px;border:1px solid #ddd;text-align:center;'><span style='background:#ffc107;color:#000;padding:4px 8px;border-radius:4px;font-size:10px;white-space:nowrap;'>$ERROR_TYPE</span></td><td style='padding:10px;border:1px solid #ddd;font-size:11px;font-family:Segoe UI,sans-serif;'>$ERROR_MSG</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;'>$SOLUTION</td></tr>" >> "$TMP_UNSORTED"
+    # Derive domain from view name to look up assignee
+    ROW_DOMAIN=$(find models -name "${VIEW_NAME}.sql" 2>/dev/null | head -1 | awk -F'/' '{print $(NF-1)}')
+    case "${ROW_DOMAIN,,}" in
+        customer)  ASSIGNEE="Purna / Kavya" ;;
+        supplier)  ASSIGNEE="Kavya / Purna" ;;
+        calendar)  ASSIGNEE="Preethi / Purna" ;;
+        location)  ASSIGNEE="Preethi / Purna" ;;
+        reference) ASSIGNEE="Preethi / Purna" ;;
+        item)      ASSIGNEE="Yah Ching / Sheow Liang" ;;
+        worker)    ASSIGNEE="Hadi" ;;
+        finance)   ASSIGNEE="Bharathi / Bee Lee" ;;
+        commodity) ASSIGNEE="Preethi / Purna" ;;
+        *)         ASSIGNEE="" ;;
+    esac
+
+    printf '%s\x01%s\n' "${VIEW_NAME:-_unknown}" "<tr style='background: __BGCOLOR__;'><td style='padding:10px;border:1px solid #ddd;text-align:center;'><b>__ROWNUM__</b></td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;font-family:monospace;'>$VIEW_NAME</td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;'>$DISPLAY_TEST_NAME</td><td style='padding:10px;border:1px solid #ddd;text-align:center;'><span style='background:#ffc107;color:#000;padding:4px 8px;border-radius:4px;font-size:10px;white-space:nowrap;'>$ERROR_TYPE</span></td><td style='padding:10px;border:1px solid #ddd;font-size:11px;font-family:Segoe UI,sans-serif;'>$ERROR_MSG</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;white-space:nowrap;'>$ASSIGNEE</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;'>$SOLUTION</td></tr>" >> "$TMP_UNSORTED"
 
     ((DATA_QUALITY_ISSUES++))
 done < <(grep " FAIL [0-9]* " "$LOG_FILE")
@@ -214,7 +229,7 @@ while IFS= read -r line; do
         SOLUTION="<code>dbt debug --target $TARGET</code>"
     fi
 
-    printf '%s\x01%s\n' "~${TEST_NAME:-_error}" "<tr style='background: __BGCOLOR__;'><td style='padding:10px;border:1px solid #ddd;text-align:center;'><b>__ROWNUM__</b></td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;'>$TEST_NAME</td><td style='padding:10px;border:1px solid #ddd;text-align:center;'><span style='background:#dc3545;color:white;padding:4px 8px;border-radius:4px;font-size:10px;white-space:nowrap;'>$ERROR_TYPE</span></td><td style='padding:10px;border:1px solid #ddd;font-size:12px;'>$ERROR_MSG</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;'>$SOLUTION</td></tr>" >> "$TMP_UNSORTED"
+    printf '%s\x01%s\n' "~${TEST_NAME:-_error}" "<tr style='background: __BGCOLOR__;'><td style='padding:10px;border:1px solid #ddd;text-align:center;'><b>__ROWNUM__</b></td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;'>$TEST_NAME</td><td style='padding:10px;border:1px solid #ddd;text-align:center;'><span style='background:#dc3545;color:white;padding:4px 8px;border-radius:4px;font-size:10px;white-space:nowrap;'>$ERROR_TYPE</span></td><td style='padding:10px;border:1px solid #ddd;font-size:12px;'>$ERROR_MSG</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;white-space:nowrap;'>Purna</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;'>$SOLUTION</td></tr>" >> "$TMP_UNSORTED"
 done < <(grep " ERROR " "$LOG_FILE" | grep -v "Completed with")
 
 # Sort all rows by view name and re-number with alternating row colours
