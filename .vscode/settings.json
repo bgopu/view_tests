@@ -1,0 +1,17 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "/^bash -c \"cd 'C:/Users/bgopu/dbt-env/view_tests' && \\./run-tests\\.sh adb_cp_dev1\"$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "/^python3 -c \"\nimport openpyxl\nwb = openpyxl\\.load_workbook\\('docs/IAO- MD RoR Intel Foundry Customer Master Views Column Level Mapping\\.xlsx', read_only=True, data_only=True\\)\nfor sheet_idx, sheet_name in \\[\\(2,'Direct Customer Profile'\\),\\(4,'Direct Customer Detail'\\)\\]:\n    ws = wb\\.worksheets\\[sheet_idx\\]\n    print\\(f'\\\\n=== \\{sheet_name\\} ==='\\)\n    for row in ws\\.iter_rows\\(values_only=True\\):\n        if any\\(c is not None for c in row\\):\n            print\\(row\\)\n\"$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "/^python3 -c \"\nimport csv\nprint\\('=== ADB CSV - all unique view names ==='\\)\nviews = set\\(\\)\nwith open\\('docs/ADB_Supplier_View_Mapping\\.csv', encoding='utf-8-sig'\\) as f:\n    for row in csv\\.reader\\(f\\):\n        if row and row\\[0\\]\\.strip\\(\\) and row\\[0\\]\\.strip\\(\\) != 'View Name':\n            views\\.add\\(row\\[0\\]\\.strip\\(\\)\\.lower\\(\\)\\)\nfor v in sorted\\(views\\):\n    print\\(v\\)\n\"$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "git archive": true
+    }
+}
