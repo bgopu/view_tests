@@ -12,6 +12,7 @@
             "approve": true,
             "matchCommandLine": true
         },
-        "git archive": true
+        "git archive": true,
+        "git remote": true
     }
 }
