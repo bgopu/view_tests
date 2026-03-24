@@ -1,0 +1,111 @@
+version: 2
+models:
+- name: intelcorporate_supplier_network_interface_intel_change_request
+  description: |
+    Intel Corporate Supplier Network Interface Intel Change Request.
+    Stage SQL: SELECT DISTINCT from cp_enterprise_general.graphiteconnect_ingest.intel_supplier_status_change
+    WHERE INTEL_Supplier_Status_Change#_id != ''. Source is Graphite Connect network portal.
+    Each row is one Intel-initiated supplier status change request (e.g., activation, deactivation).
+    Includes status, open/close dates, requester info, approval, and SLA metrics.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - third_party_trusted_source_public_id
+        - third_party_trusted_source_entity_nm
+        - third_party_trusted_source_connection_id
+        - third_party_trusted_source_entity_id
+        - supplier_network_interface_intel_change_request_id
+        - supplier_network_interface_intel_change_request_status_nm
+        - supplier_network_interface_intel_change_request_effective_start_dtm
+        - supplier_network_interface_intel_change_request_effective_end_dtm
+        - supplier_network_interface_intel_change_requester_nm
+        - supplier_network_interface_intel_change_request_email_id
+        - supplier_network_interface_intel_change_request_type_nm
+        - supplier_network_interface_intel_change_request_approved_ind
+        - supplier_network_interface_intel_change_request_approved_txt
+        - supplier_network_interface_intel_change_request_comment_txt
+        - supplier_network_interface_intel_change_request_total_process_hours_nbr
+        - supplier_network_interface_intel_change_request_total_age_hour_nbr
+  - source_count_matches:
+      name: count_check_intelcorporate_supplier_network_interface_intel_change_request
+      # Stage: DISTINCT from cp_enterprise_general.graphiteconnect_ingest.intel_supplier_status_change
+      # WHERE INTEL_Supplier_Status_Change#_id != ''. PK: change request id.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT `INTEL_Supplier_Status_Change#_id`
+            FROM cp_enterprise_general.graphiteconnect_ingest.intel_supplier_status_change
+            WHERE `INTEL_Supplier_Status_Change#_id` != ''
+          )
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_supplier_network_interface_intel_change_request
+      config:
+        meta:
+          description: Duplicate check on supplier_network_interface_intel_change_request_id
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_network_interface_intel_change_request_id
+  config:
+    meta:
+      domain: Supplier
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_cp.intelcorporate_supplier_network_interface_intel_change_request
+  columns:
+  - name: third_party_trusted_source_public_id
+    description: Third party trusted source public identifier
+    data_type: string
+  - name: third_party_trusted_source_entity_nm
+    description: Third party trusted source entity name
+    data_type: string
+  - name: third_party_trusted_source_connection_id
+    description: Third party trusted source connection identifier
+    data_type: string
+  - name: third_party_trusted_source_entity_id
+    description: Third party trusted source entity identifier
+    data_type: string
+  - name: supplier_network_interface_intel_change_request_id
+    description: Intel change request identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: supplier_network_interface_intel_change_request_status_nm
+    description: Intel change request status name
+    data_type: string
+  - name: supplier_network_interface_intel_change_request_effective_start_dtm
+    description: Intel change request effective start datetime (open date)
+    data_type: string
+  - name: supplier_network_interface_intel_change_request_effective_end_dtm
+    description: Intel change request effective end datetime (close date)
+    data_type: string
+  - name: supplier_network_interface_intel_change_requester_nm
+    description: Intel change requester name
+    data_type: string
+  - name: supplier_network_interface_intel_change_request_email_id
+    description: Intel change requester email identifier
+    data_type: string
+  - name: supplier_network_interface_intel_change_request_type_nm
+    description: Intel change request type name
+    data_type: string
+  - name: supplier_network_interface_intel_change_request_approved_ind
+    description: Intel change request approved indicator (first char of approved field)
+    data_type: string
+  - name: supplier_network_interface_intel_change_request_approved_txt
+    description: Intel change request approved text (full value)
+    data_type: string
+  - name: supplier_network_interface_intel_change_request_comment_txt
+    description: Intel change request comment text
+    data_type: string
+  - name: supplier_network_interface_intel_change_request_total_process_hours_nbr
+    description: Intel change request total process hours
+    data_type: decimal
+  - name: supplier_network_interface_intel_change_request_total_age_hour_nbr
+    description: Intel change request total age hours (time since open)
+    data_type: decimal

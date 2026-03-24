@@ -1,0 +1,146 @@
+version: 2
+models:
+- name: intelcorporate_supplier_network_interface_activity
+  description: |
+    Intel Corporate Supplier Network Interface Activity.
+    Stage SQL: SELECT DISTINCT from cp_enterprise_general.graphiteconnect_ingest.tasks
+    WHERE tasks#_id != ''. Source is Graphite Connect (third-party supplier network portal),
+    not reltio_ingest. Each row is one task/activity for a supplier connection.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - supplier_network_interface_activity_id
+        - supplier_network_interface_activity_public_id
+        - supplier_network_interface_activity_entity_id
+        - supplier_network_interface_activity_connection_id
+        - supplier_network_interface_activity_company_nm
+        - supplier_network_interface_activity_nm
+        - supplier_network_interface_activity_actor_role_nm
+        - supplier_network_interface_activity_actor_type_nm
+        - supplier_network_interface_activity_created_by_user_nm
+        - supplier_network_interface_activity_created_by_user_email_id
+        - supplier_network_interface_activity_current_status_nm
+        - supplier_network_interface_activity_state_reason_txt
+        - supplier_network_interface_activity_created_dtm
+        - supplier_network_interface_activity_updated_by_user_nm
+        - supplier_network_interface_activity_updated_by_user_email_id
+        - supplier_network_interface_activity_updated_dtm
+        - supplier_network_interface_activity_completed_by_user_nm
+        - supplier_network_interface_activity_completed_by_user_email_id
+        - supplier_network_interface_activity_completed_dtm
+        - supplier_network_interface_activity_url_txt
+        - supplier_network_interface_activity_sla_nbr
+        - supplier_network_interface_activity_sla_met_ind
+        - supplier_network_interface_activity_priority_nm
+        - supplier_network_interface_activity_total_process_hours_nbr
+        - supplier_network_interface_activity_total_age_hour_nbr
+  - source_count_matches:
+      name: count_check_intelcorporate_supplier_network_interface_activity
+      # Stage: DISTINCT from cp_enterprise_general.graphiteconnect_ingest.tasks
+      # WHERE tasks#_id != ''. PK: tasks#_id (activity ID).
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT `tasks#_id`
+            FROM cp_enterprise_general.graphiteconnect_ingest.tasks
+            WHERE `tasks#_id` != ''
+          )
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_supplier_network_interface_activity
+      config:
+        meta:
+          description: Duplicate check on supplier_network_interface_activity_id
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_network_interface_activity_id
+  config:
+    meta:
+      domain: Supplier
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_cp.intelcorporate_supplier_network_interface_activity
+  columns:
+  - name: supplier_network_interface_activity_id
+    description: Supplier network interface activity identifier (tasks#_id)
+    data_type: string
+    tests:
+    - not_null
+  - name: supplier_network_interface_activity_public_id
+    description: Supplier network interface activity public identifier
+    data_type: string
+  - name: supplier_network_interface_activity_entity_id
+    description: Supplier network interface activity entity identifier
+    data_type: string
+  - name: supplier_network_interface_activity_connection_id
+    description: Supplier network interface activity connection identifier
+    data_type: string
+  - name: supplier_network_interface_activity_company_nm
+    description: Supplier network interface activity company name
+    data_type: string
+  - name: supplier_network_interface_activity_nm
+    description: Supplier network interface activity name (task title)
+    data_type: string
+  - name: supplier_network_interface_activity_actor_role_nm
+    description: Supplier network interface activity actor role name
+    data_type: string
+  - name: supplier_network_interface_activity_actor_type_nm
+    description: Supplier network interface activity actor type name
+    data_type: string
+  - name: supplier_network_interface_activity_created_by_user_nm
+    description: Supplier network interface activity created by user name
+    data_type: string
+  - name: supplier_network_interface_activity_created_by_user_email_id
+    description: Supplier network interface activity created by user email
+    data_type: string
+  - name: supplier_network_interface_activity_current_status_nm
+    description: Supplier network interface activity current status name
+    data_type: string
+  - name: supplier_network_interface_activity_state_reason_txt
+    description: Supplier network interface activity state reason text
+    data_type: string
+  - name: supplier_network_interface_activity_created_dtm
+    description: Supplier network interface activity created datetime
+    data_type: timestamp
+  - name: supplier_network_interface_activity_updated_by_user_nm
+    description: Supplier network interface activity updated by user name
+    data_type: string
+  - name: supplier_network_interface_activity_updated_by_user_email_id
+    description: Supplier network interface activity updated by user email
+    data_type: string
+  - name: supplier_network_interface_activity_updated_dtm
+    description: Supplier network interface activity updated datetime
+    data_type: timestamp
+  - name: supplier_network_interface_activity_completed_by_user_nm
+    description: Supplier network interface activity completed by user name
+    data_type: string
+  - name: supplier_network_interface_activity_completed_by_user_email_id
+    description: Supplier network interface activity completed by user email
+    data_type: string
+  - name: supplier_network_interface_activity_completed_dtm
+    description: Supplier network interface activity completed datetime
+    data_type: timestamp
+  - name: supplier_network_interface_activity_url_txt
+    description: Supplier network interface activity URL text
+    data_type: string
+  - name: supplier_network_interface_activity_sla_nbr
+    description: Supplier network interface activity SLA number
+    data_type: string
+  - name: supplier_network_interface_activity_sla_met_ind
+    description: Supplier network interface activity SLA met indicator
+    data_type: string
+  - name: supplier_network_interface_activity_priority_nm
+    description: Supplier network interface activity priority name
+    data_type: string
+  - name: supplier_network_interface_activity_total_process_hours_nbr
+    description: Supplier network interface activity total process hours
+    data_type: decimal
+  - name: supplier_network_interface_activity_total_age_hour_nbr
+    description: Supplier network interface activity total age hours
+    data_type: decimal

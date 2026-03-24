@@ -1,0 +1,71 @@
+version: 2
+models:
+- name: intelcorporate_business_role_vendor_account
+  description: |
+    Intel Corporate Business Role Vendor Account.
+    Reference decode table mapping business party role codes to vendor account groups.
+    Stage SQL: SELECT from reltio_ingest.SupplierBusinessRoleVendorAccount with
+    LEFT JOINs on enterprise_worker (2x, update agent decode). No DISTINCT, no WHERE.
+    All JOINs are 1:1 lookup decodes. Rule 3: source_table applies.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - business_party_role_cd
+        - vendor_account_group_cd
+        - active_ind
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelcorporate_business_role_vendor_account
+      # Stage SQL: SELECT from reltio_ingest.SupplierBusinessRoleVendorAccount.
+      # No DISTINCT, no WHERE, all LEFT JOINs are 1:1 lookup decodes. Rule 3: source_table.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_schema: cp_master_data.reltio_ingest
+        source_table: SupplierBusinessRoleVendorAccount
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_business_role_vendor_account
+      config:
+        meta:
+          description: Duplicate check on business_party_role_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - business_party_role_cd
+  config:
+    meta:
+      domain: Supplier
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_cp.intelcorporate_business_role_vendor_account
+  columns:
+  - name: business_party_role_cd
+    description: Business party role code
+    data_type: string
+    tests:
+    - not_null
+  - name: vendor_account_group_cd
+    description: Vendor account group code
+    data_type: string
+  - name: active_ind
+    description: Active indicator (Y/N)
+    data_type: string
+  - name: create_agent_id
+    description: Create agent identifier
+    data_type: string
+  - name: create_dtm
+    description: Create datetime
+    data_type: timestamp
+  - name: change_agent_id
+    description: Change agent identifier
+    data_type: string
+  - name: change_dtm
+    description: Change datetime
+    data_type: timestamp

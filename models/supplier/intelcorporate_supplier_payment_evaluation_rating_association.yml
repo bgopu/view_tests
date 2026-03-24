@@ -1,0 +1,82 @@
+version: 2
+models:
+- name: intelcorporate_supplier_payment_evaluation_rating_association
+  description: |
+    Intel Corporate Supplier Payment Evaluation Rating Association.
+    Stage SQL: SELECT from reltio_ingest.SupplierPaymentEvaluationRatingAssociation
+    with LEFT JOINs on enterprise_worker (2x, agent decode). No DISTINCT, no WHERE.
+    All JOINs are 1:1 lookup decodes. Rule 3: source_table applies.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - supplier_payment_evaluation_rating_cd
+        - effective_start_dtm
+        - effective_end_dtm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelcorporate_supplier_payment_evaluation_rating_association
+      # Stage SQL: SELECT from reltio_ingest.SupplierPaymentEvaluationRatingAssociation.
+      # No DISTINCT, no WHERE, all LEFT JOINs are 1:1 lookup decodes. Rule 3: source_table.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_schema: cp_master_data.reltio_ingest
+        source_table: SupplierPaymentEvaluationRatingAssociation
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_supplier_payment_evaluation_rating_association
+      config:
+        meta:
+          description: Duplicate check on supplier_id + supplier_payment_evaluation_rating_cd + effective_start_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - supplier_payment_evaluation_rating_cd
+        - effective_start_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_cp.intelcorporate_supplier_payment_evaluation_rating_association
+  columns:
+  - name: source_system_nm
+    description: Source system name (RELTIO)
+    data_type: string
+  - name: supplier_id
+    description: Supplier identifier
+    data_type: integer
+    tests:
+    - not_null
+  - name: supplier_payment_evaluation_rating_cd
+    description: Supplier payment evaluation rating code
+    data_type: string
+    tests:
+    - not_null
+  - name: effective_start_dtm
+    description: Effective start datetime
+    data_type: timestamp
+  - name: effective_end_dtm
+    description: Effective end datetime
+    data_type: timestamp
+  - name: create_agent_id
+    description: Create agent identifier
+    data_type: string
+  - name: create_dtm
+    description: Create datetime
+    data_type: timestamp
+  - name: change_agent_id
+    description: Change agent identifier
+    data_type: string
+  - name: change_dtm
+    description: Change datetime
+    data_type: timestamp

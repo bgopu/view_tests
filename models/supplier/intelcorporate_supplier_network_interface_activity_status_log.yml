@@ -1,0 +1,68 @@
+version: 2
+models:
+- name: intelcorporate_supplier_network_interface_activity_status_log
+  description: |
+    Intel Corporate Supplier Network Interface Activity Status Log.
+    Stage SQL: SELECT DISTINCT from cp_enterprise_general.graphiteconnect_ingest.tasks
+    WHERE tasks#_id != '' AND tasks#stateLogs#state != '' AND tasks#stateLogs#date != ''.
+    Child table of activity: each row is one status log entry per activity.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - supplier_network_interface_activity_id
+        - supplier_network_interface_activity_status_nm
+        - supplier_network_interface_activity_status_dtm
+  - source_count_matches:
+      name: count_check_intelcorporate_supplier_network_interface_activity_status_log
+      # Stage: DISTINCT from cp_enterprise_general.graphiteconnect_ingest.tasks
+      # WHERE tasks#_id != '' AND tasks#stateLogs#state != '' AND tasks#stateLogs#date != ''.
+      # Grain: activity_id + status + status_dtm.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT
+              `tasks#_id`,
+              `tasks#stateLogs#state`,
+              `tasks#stateLogs#date`
+            FROM cp_enterprise_general.graphiteconnect_ingest.tasks
+            WHERE `tasks#_id` != '' AND `tasks#stateLogs#state` != '' AND `tasks#stateLogs#date` != ''
+          )
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_supplier_network_interface_activity_status_log
+      config:
+        meta:
+          description: Duplicate check on supplier_network_interface_activity_id + supplier_network_interface_activity_status_nm + supplier_network_interface_activity_status_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_network_interface_activity_id
+        - supplier_network_interface_activity_status_nm
+        - supplier_network_interface_activity_status_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_cp.intelcorporate_supplier_network_interface_activity_status_log
+  columns:
+  - name: supplier_network_interface_activity_id
+    description: Supplier network interface activity identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: supplier_network_interface_activity_status_nm
+    description: Supplier network interface activity status name
+    data_type: string
+    tests:
+    - not_null
+  - name: supplier_network_interface_activity_status_dtm
+    description: Supplier network interface activity status datetime
+    data_type: timestamp
+    tests:
+    - not_null

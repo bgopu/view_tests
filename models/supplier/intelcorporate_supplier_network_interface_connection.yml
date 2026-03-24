@@ -1,0 +1,383 @@
+version: 2
+models:
+- name: intelcorporate_supplier_network_interface_connection
+  description: |
+    Intel Corporate Supplier Network Interface Connection.
+    Stage SQL: SELECT DISTINCT from cp_enterprise_general.graphiteconnect_ingest.connection
+    WHERE connection#entityId != ''. Source is Graphite Connect (third-party supplier network
+    portal). Each row represents one Graphite Connect supplier connection with full lifecycle
+    status, SLA metrics, invite tracking, and approver details.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - supplier_network_interface_connection_public_id
+        - supplier_network_interface_connection_entity_id
+        - supplier_network_interface_connection_connection_id
+        - third_party_trusted_source_entity_nm
+        - supplier_network_interface_connection_stage_nm
+        - supplier_network_interface_connection_substage_nm
+        - supplier_network_interface_connection_is_legacy_ind
+        - supplier_network_interface_connection_active_profile_ind
+        - supplier_network_interface_connection_is_graphite_network_ind
+        - supplier_network_interface_connection_is_graphite_network_txt
+        - supplier_network_interface_connection_accept_approved_dtm
+        - supplier_network_interface_connection_accept_completed_dtm
+        - supplier_network_interface_connection_accept_sla_nbr
+        - supplier_network_interface_connection_accept_sla_met_ind
+        - supplier_network_interface_connection_any_task_completed_ind
+        - supplier_network_interface_connection_collaborate_approved_dtm
+        - supplier_network_interface_connection_collaborate_complete_dt
+        - supplier_network_interface_connection_collaborate_sla_nbr
+        - supplier_network_interface_connection_collaborate_sla_met_ind
+        - supplier_network_interface_connection_company_nm
+        - supplier_network_interface_connection_connect_approved_dtm
+        - supplier_network_interface_connection_connect_complete_dt
+        - supplier_network_interface_connection_connect_sla_nbr
+        - supplier_network_interface_connection_connect_sla_met_ind
+        - supplier_network_interface_connection_counterparty_collaborate_approved_dtm
+        - supplier_network_interface_connection_counterparty_connect_approved_dtm
+        - supplier_network_interface_connection_created_dtm
+        - supplier_network_interface_connection_disconnect_approved_dtm
+        - supplier_network_interface_connection_disconnect_completed_dtm
+        - supplier_network_interface_connection_disconnect_requested_dtm
+        - supplier_network_interface_connection_entity_added_dt
+        - supplier_network_interface_connection_entity_last_update_dt
+        - supplier_network_interface_connection_final_reminder_sent_ind
+        - supplier_network_interface_connection_first_invite_dt
+        - supplier_network_interface_connection_first_task_read_dt
+        - supplier_network_interface_connection_has_campaigns_ind
+        - supplier_network_interface_connection_invite_approved_at
+        - supplier_network_interface_connection_invite_completed_at
+        - supplier_network_interface_connection_invite_email_status_nm
+        - supplier_network_interface_connection_invite_email_status_dt
+        - supplier_network_interface_connection_invite_sla_nbr
+        - supplier_network_interface_connection_invite_sla_met_ind
+        - supplier_network_interface_connection_is_reconnecting_ind
+        - supplier_network_interface_connection_last_connection_dt
+        - supplier_network_interface_connection_last_invite_dt
+        - supplier_network_interface_connection_last_invite_reminder_dt
+        - supplier_network_interface_connection_last_skeleton_invite_email_type_nm
+        - supplier_network_interface_connection_number_of_connections_nbr
+        - supplier_network_interface_connection_pending_invite_ind
+        - third_party_trusted_source_intel_Supplier_id
+        - supplier_network_interface_connection_requesting_entity_id
+        - supplier_network_interface_connection_responding_entity_id
+        - supplier_network_interface_connection_role_nm
+        - supplier_network_interface_connection_updated_dtm
+        - supplier_network_interface_connection_accept_approved_by_id
+        - supplier_network_interface_connection_accept_approved_by_email_id
+        - supplier_network_interface_connection_accept_approved_by_nm
+        - supplier_network_interface_connection_collaborate_approved_by_id
+        - supplier_network_interface_connection_collaborate_approved_by_email_id
+        - supplier_network_interface_connection_collaborate_approved_by_nm
+        - supplier_network_interface_connection_connect_approved_by_id
+        - supplier_network_interface_connection_connect_approved_by_email_id
+        - supplier_network_interface_connection_connect_approved_by_nm
+        - supplier_network_interface_connection_counterparty_collaborate_approved_by_id
+        - supplier_network_interface_connection_counterparty_collaborate_approved_by_email_id
+        - supplier_network_interface_connection_counterparty_collaborate_approved_by_nm
+        - supplier_network_interface_connection_counterparty_connect_approved_by_id
+        - supplier_network_interface_connection_counterparty_connect_approved_by_email_id
+        - supplier_network_interface_connection_counterparty_connect_approved_by_nm
+        - supplier_network_interface_connection_disconnect_approved_by_id
+        - supplier_network_interface_connection_disconnect_approved_by_email_id
+        - supplier_network_interface_connection_disconnect_approved_by_nm
+        - supplier_network_interface_connection_disconnect_requested_by_id
+        - supplier_network_interface_connection_disconnect_requested_by_email_id
+        - supplier_network_interface_connection_disconnect_requested_by_nm
+        - supplier_network_interface_connection_invite_approved_by_id
+        - supplier_network_interface_connection_invite_approved_by_email_id
+        - supplier_network_interface_connection_invite_approved_by_nm
+        - supplier_network_interface_connection_invited_by_id
+        - supplier_network_interface_connection_invited_by_email_id
+        - supplier_network_interface_connection_invited_by_nm
+        - supplier_network_interface_connection_invited_user_id
+        - supplier_network_interface_connection_invited_user_email_id
+        - supplier_network_interface_connection_invited_user_nm
+  - source_count_matches:
+      name: count_check_intelcorporate_supplier_network_interface_connection
+      # Stage: DISTINCT from cp_enterprise_general.graphiteconnect_ingest.connection
+      # WHERE connection#entityId != ''. PK: connection#publicId.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT `connection#publicId`
+            FROM cp_enterprise_general.graphiteconnect_ingest.connection
+            WHERE `connection#entityId` != ''
+          )
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_supplier_network_interface_connection
+      config:
+        meta:
+          description: Duplicate check on supplier_network_interface_connection_public_id
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_network_interface_connection_public_id
+  config:
+    meta:
+      domain: Supplier
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_cp.intelcorporate_supplier_network_interface_connection
+  columns:
+  - name: supplier_network_interface_connection_public_id
+    description: Connection public identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: supplier_network_interface_connection_entity_id
+    description: Connection entity identifier
+    data_type: string
+  - name: supplier_network_interface_connection_connection_id
+    description: Connection identifier
+    data_type: string
+  - name: third_party_trusted_source_entity_nm
+    description: Third party trusted source entity name
+    data_type: string
+  - name: supplier_network_interface_connection_stage_nm
+    description: Connection stage name
+    data_type: string
+  - name: supplier_network_interface_connection_substage_nm
+    description: Connection substage name
+    data_type: string
+  - name: supplier_network_interface_connection_is_legacy_ind
+    description: Connection is legacy indicator
+    data_type: string
+  - name: supplier_network_interface_connection_active_profile_ind
+    description: Connection active profile indicator
+    data_type: string
+  - name: supplier_network_interface_connection_is_graphite_network_ind
+    description: Connection is Graphite network indicator (Y/N, first char)
+    data_type: string
+  - name: supplier_network_interface_connection_is_graphite_network_txt
+    description: Connection is Graphite network text (full value)
+    data_type: string
+  - name: supplier_network_interface_connection_accept_approved_dtm
+    description: Connection accept approved datetime
+    data_type: string
+  - name: supplier_network_interface_connection_accept_completed_dtm
+    description: Connection accept completed datetime
+    data_type: string
+  - name: supplier_network_interface_connection_accept_sla_nbr
+    description: Connection accept SLA number
+    data_type: string
+  - name: supplier_network_interface_connection_accept_sla_met_ind
+    description: Connection accept SLA met indicator
+    data_type: string
+  - name: supplier_network_interface_connection_any_task_completed_ind
+    description: Connection any task completed indicator
+    data_type: string
+  - name: supplier_network_interface_connection_collaborate_approved_dtm
+    description: Connection collaborate approved datetime
+    data_type: string
+  - name: supplier_network_interface_connection_collaborate_complete_dt
+    description: Connection collaborate complete date
+    data_type: string
+  - name: supplier_network_interface_connection_collaborate_sla_nbr
+    description: Connection collaborate SLA number
+    data_type: string
+  - name: supplier_network_interface_connection_collaborate_sla_met_ind
+    description: Connection collaborate SLA met indicator
+    data_type: string
+  - name: supplier_network_interface_connection_company_nm
+    description: Connection company name
+    data_type: string
+  - name: supplier_network_interface_connection_connect_approved_dtm
+    description: Connection connect approved datetime
+    data_type: string
+  - name: supplier_network_interface_connection_connect_complete_dt
+    description: Connection connect complete date
+    data_type: string
+  - name: supplier_network_interface_connection_connect_sla_nbr
+    description: Connection connect SLA number
+    data_type: string
+  - name: supplier_network_interface_connection_connect_sla_met_ind
+    description: Connection connect SLA met indicator
+    data_type: string
+  - name: supplier_network_interface_connection_counterparty_collaborate_approved_dtm
+    description: Connection counterparty collaborate approved datetime
+    data_type: string
+  - name: supplier_network_interface_connection_counterparty_connect_approved_dtm
+    description: Connection counterparty connect approved datetime
+    data_type: string
+  - name: supplier_network_interface_connection_created_dtm
+    description: Connection created datetime
+    data_type: string
+  - name: supplier_network_interface_connection_disconnect_approved_dtm
+    description: Connection disconnect approved datetime
+    data_type: string
+  - name: supplier_network_interface_connection_disconnect_completed_dtm
+    description: Connection disconnect completed datetime
+    data_type: string
+  - name: supplier_network_interface_connection_disconnect_requested_dtm
+    description: Connection disconnect requested datetime
+    data_type: string
+  - name: supplier_network_interface_connection_entity_added_dt
+    description: Connection entity added date
+    data_type: string
+  - name: supplier_network_interface_connection_entity_last_update_dt
+    description: Connection entity last update date
+    data_type: string
+  - name: supplier_network_interface_connection_final_reminder_sent_ind
+    description: Connection final reminder sent indicator
+    data_type: string
+  - name: supplier_network_interface_connection_first_invite_dt
+    description: Connection first invite date
+    data_type: string
+  - name: supplier_network_interface_connection_first_task_read_dt
+    description: Connection first task read date
+    data_type: string
+  - name: supplier_network_interface_connection_has_campaigns_ind
+    description: Connection has campaigns indicator
+    data_type: string
+  - name: supplier_network_interface_connection_invite_approved_at
+    description: Connection invite approved at datetime
+    data_type: string
+  - name: supplier_network_interface_connection_invite_completed_at
+    description: Connection invite completed at datetime
+    data_type: string
+  - name: supplier_network_interface_connection_invite_email_status_nm
+    description: Connection invite email status name
+    data_type: string
+  - name: supplier_network_interface_connection_invite_email_status_dt
+    description: Connection invite email status date
+    data_type: string
+  - name: supplier_network_interface_connection_invite_sla_nbr
+    description: Connection invite SLA number
+    data_type: string
+  - name: supplier_network_interface_connection_invite_sla_met_ind
+    description: Connection invite SLA met indicator
+    data_type: string
+  - name: supplier_network_interface_connection_is_reconnecting_ind
+    description: Connection is reconnecting indicator
+    data_type: string
+  - name: supplier_network_interface_connection_last_connection_dt
+    description: Connection last connection date
+    data_type: string
+  - name: supplier_network_interface_connection_last_invite_dt
+    description: Connection last invite date
+    data_type: string
+  - name: supplier_network_interface_connection_last_invite_reminder_dt
+    description: Connection last invite reminder date
+    data_type: string
+  - name: supplier_network_interface_connection_last_skeleton_invite_email_type_nm
+    description: Connection last skeleton invite email type name
+    data_type: string
+  - name: supplier_network_interface_connection_number_of_connections_nbr
+    description: Connection number of connections
+    data_type: string
+  - name: supplier_network_interface_connection_pending_invite_ind
+    description: Connection pending invite indicator
+    data_type: string
+  - name: third_party_trusted_source_intel_Supplier_id
+    description: Third party trusted source Intel supplier identifier
+    data_type: string
+  - name: supplier_network_interface_connection_requesting_entity_id
+    description: Connection requesting entity identifier
+    data_type: string
+  - name: supplier_network_interface_connection_responding_entity_id
+    description: Connection responding entity identifier
+    data_type: string
+  - name: supplier_network_interface_connection_role_nm
+    description: Connection role name
+    data_type: string
+  - name: supplier_network_interface_connection_updated_dtm
+    description: Connection updated datetime
+    data_type: string
+  - name: supplier_network_interface_connection_accept_approved_by_id
+    description: Connection accept approved by user identifier
+    data_type: string
+  - name: supplier_network_interface_connection_accept_approved_by_email_id
+    description: Connection accept approved by user email
+    data_type: string
+  - name: supplier_network_interface_connection_accept_approved_by_nm
+    description: Connection accept approved by user name
+    data_type: string
+  - name: supplier_network_interface_connection_collaborate_approved_by_id
+    description: Connection collaborate approved by user identifier
+    data_type: string
+  - name: supplier_network_interface_connection_collaborate_approved_by_email_id
+    description: Connection collaborate approved by user email
+    data_type: string
+  - name: supplier_network_interface_connection_collaborate_approved_by_nm
+    description: Connection collaborate approved by user name
+    data_type: string
+  - name: supplier_network_interface_connection_connect_approved_by_id
+    description: Connection connect approved by user identifier
+    data_type: string
+  - name: supplier_network_interface_connection_connect_approved_by_email_id
+    description: Connection connect approved by user email
+    data_type: string
+  - name: supplier_network_interface_connection_connect_approved_by_nm
+    description: Connection connect approved by user name
+    data_type: string
+  - name: supplier_network_interface_connection_counterparty_collaborate_approved_by_id
+    description: Connection counterparty collaborate approved by user identifier
+    data_type: string
+  - name: supplier_network_interface_connection_counterparty_collaborate_approved_by_email_id
+    description: Connection counterparty collaborate approved by user email
+    data_type: string
+  - name: supplier_network_interface_connection_counterparty_collaborate_approved_by_nm
+    description: Connection counterparty collaborate approved by user name
+    data_type: string
+  - name: supplier_network_interface_connection_counterparty_connect_approved_by_id
+    description: Connection counterparty connect approved by user identifier
+    data_type: string
+  - name: supplier_network_interface_connection_counterparty_connect_approved_by_email_id
+    description: Connection counterparty connect approved by user email
+    data_type: string
+  - name: supplier_network_interface_connection_counterparty_connect_approved_by_nm
+    description: Connection counterparty connect approved by user name
+    data_type: string
+  - name: supplier_network_interface_connection_disconnect_approved_by_id
+    description: Connection disconnect approved by user identifier
+    data_type: string
+  - name: supplier_network_interface_connection_disconnect_approved_by_email_id
+    description: Connection disconnect approved by user email
+    data_type: string
+  - name: supplier_network_interface_connection_disconnect_approved_by_nm
+    description: Connection disconnect approved by user name
+    data_type: string
+  - name: supplier_network_interface_connection_disconnect_requested_by_id
+    description: Connection disconnect requested by user identifier
+    data_type: string
+  - name: supplier_network_interface_connection_disconnect_requested_by_email_id
+    description: Connection disconnect requested by user email
+    data_type: string
+  - name: supplier_network_interface_connection_disconnect_requested_by_nm
+    description: Connection disconnect requested by user name
+    data_type: string
+  - name: supplier_network_interface_connection_invite_approved_by_id
+    description: Connection invite approved by user identifier
+    data_type: string
+  - name: supplier_network_interface_connection_invite_approved_by_email_id
+    description: Connection invite approved by user email
+    data_type: string
+  - name: supplier_network_interface_connection_invite_approved_by_nm
+    description: Connection invite approved by user name
+    data_type: string
+  - name: supplier_network_interface_connection_invited_by_id
+    description: Connection invited by user identifier
+    data_type: string
+  - name: supplier_network_interface_connection_invited_by_email_id
+    description: Connection invited by user email
+    data_type: string
+  - name: supplier_network_interface_connection_invited_by_nm
+    description: Connection invited by user name
+    data_type: string
+  - name: supplier_network_interface_connection_invited_user_id
+    description: Connection invited user identifier
+    data_type: string
+  - name: supplier_network_interface_connection_invited_user_email_id
+    description: Connection invited user email
+    data_type: string
+  - name: supplier_network_interface_connection_invited_user_nm
+    description: Connection invited user name
+    data_type: string
