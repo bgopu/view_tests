@@ -1,0 +1,106 @@
+version: 2
+models:
+- name: intelcorporate_supplier_company_payment_method_association
+  description: |
+    Intel Corporate Supplier Company Payment Method Association.
+    Stage SQL: SELECT from reltio_ingest.suppliercompanypaymentmethodassociation
+    with WHERE supplier_id IS NOT NULL. LEFT JOINs to finance_masterdata_cp.intelcorporate_company
+    (segregation_cd decode) and enterprise_worker (2x). ESD union logic commented out per DA.
+    No DISTINCT. WHERE filter on supplier_id.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - company_cd
+        - payment_method_cd
+        - supplier_company_effective_start_dtm
+        - effective_start_dtm
+        - effective_end_dtm
+        - segregation_cd
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelcorporate_supplier_company_payment_method_association
+      # Stage SQL: reltio_ingest.suppliercompanypaymentmethodassociation WHERE supplier_id IS NOT NULL.
+      # Rule 2c: WHERE filter on driving table → use source_count_sql.
+      # All LEFT JOINs are 1:1 decode lookups; no fan-out.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT CAST(SupplierIdentifier AS INT) AS supplier_id,
+              CompanyCode AS company_cd,
+              PaymentMethodCode AS payment_method_cd,
+              to_timestamp(EffectiveStartDateTime) AS effective_start_dtm
+            FROM cp_master_data.reltio_ingest.suppliercompanypaymentmethodassociation
+            WHERE CAST(SupplierIdentifier AS INT) IS NOT NULL
+          )
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_supplier_company_payment_method_association
+      config:
+        meta:
+          description: Duplicate check on supplier_id + company_cd + payment_method_cd + effective_start_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - company_cd
+        - payment_method_cd
+        - effective_start_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_cp.intelcorporate_supplier_company_payment_method_association
+  columns:
+  - name: source_system_nm
+    description: Source system name (RELTIO)
+    data_type: string
+  - name: supplier_id
+    description: Supplier identifier
+    data_type: integer
+    tests:
+    - not_null
+  - name: company_cd
+    description: Company code
+    data_type: string
+    tests:
+    - not_null
+  - name: payment_method_cd
+    description: Payment method code
+    data_type: string
+  - name: supplier_company_effective_start_dtm
+    description: Supplier company effective start datetime
+    data_type: timestamp
+  - name: effective_start_dtm
+    description: Effective start datetime
+    data_type: timestamp
+  - name: effective_end_dtm
+    description: Effective end datetime
+    data_type: timestamp
+  - name: segregation_cd
+    description: Segregation code (Intel Foundry vs Intel Products, from company type)
+    data_type: string
+  - name: create_agent_id
+    description: Created by agent identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: create_dtm
+    description: Created datetime
+    data_type: timestamp
+  - name: change_agent_id
+    description: Changed by agent identifier
+    data_type: string
+  - name: change_dtm
+    description: Changed datetime
+    data_type: timestamp
