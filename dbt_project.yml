@@ -23,6 +23,8 @@ models:
       +schema: supplier_cp
     supplier_ip:
       +schema: supplier_ip
+    supplier_if:
+      +schema: supplier_if
     location:
       +schema: location_cp
     customer:
