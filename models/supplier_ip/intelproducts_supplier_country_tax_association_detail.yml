@@ -31,15 +31,24 @@ models:
         - change_dtm
   - source_count_matches:
       name: count_check_intelproducts_supplier_country_tax_association_detail
-      # Base: supplier_stage.supplier_country_tax_association.
-      # LEFT JOIN to country_tax_type is a 1:1 decode lookup (no fan-out). Rule 3.
+      # Stage SQL: business_party_country_tax_type drives from reltio_ingest.BusinessPartyCountryTaxType
+      # (RELTIO-only, ESD logic commented out per DA). supplier_country_tax_association applies
+      # DISTINCT on top. supplier_country_tax_association_detail adds LEFT JOIN country_tax_type
+      # (1:1 decode) + conditional masking on unencrypted_tax_number_id.
       config:
         meta:
           description: Count check between source and target
           test_category: count_check
       arguments:
-        source_schema: cp_master_data.supplier_stage
-        source_table: supplier_country_tax_association
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT
+              CAST(bpct.SupplierIdentifier AS INT) AS supplier_id,
+              bpct.CountryCode AS country_cd,
+              bpct.CountryTaxTypeCode AS country_tax_type_cd,
+              To_Timestamp(bpct.EffectiveStartDateTime) AS effective_start_dtm
+            FROM cp_master_data.reltio_ingest.BusinessPartyCountryTaxType bpct
+          )
   - no_duplicates:
       name: duplicate_check_intelproducts_supplier_country_tax_association_detail
       config:
