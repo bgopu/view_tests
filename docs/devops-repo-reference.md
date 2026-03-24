@@ -136,11 +136,30 @@ models:
           description: Count check between source and target
           test_category: count_check
       arguments:
-        source_schema: cp_master_data.<schema>   # from DevOps SQL FROM clause
+        source_schema: cp_master_data.<schema>   # simple case: stage table = base table, no fan-out joins
         source_table: <table>
-        # where_clause: <filter>               # only if SQL has a WHERE on source
-        # source_count_sql: |                  # only if UNION ALL multi-source
-        #   SELECT (...) + (...) as source_row_count
+        # where_clause: <filter>               # only if SQL has a WHERE on the driving table
+        # source_count_sql: |                  # USE when: UNION ALL, DISTINCT, WHERE filter, or fan-out JOIN
+        #   SELECT COUNT(*) as source_row_count FROM (
+        #     SELECT DISTINCT ... FROM base_table JOIN lookup ...  WHERE filter
+        #   )
+
+### source_count_sql Rules (IMPORTANT)
+# 1. NEVER reference a stage VIEW in source_count_sql — always trace back to the base ingest table.
+#    Stage views are themselves derived; counting through them defeats the independent check.
+#    Wrong:  FROM supplier_stage.supplier_hierarchy  (this is a view)
+#    Right:  FROM supplier_stage.supplier_hierarchy_pair  (base table) + type JOIN
+#
+# 2. Use source_count_sql (not source_table) when the stage SQL has:
+#    a) DISTINCT applied at the top level — wrap in SELECT COUNT(*) FROM (SELECT DISTINCT ...)
+#    b) Fan-out JOINs — include only the joins that multiply rows (usually the first LEFT JOIN to
+#       an association/mapping table). Lookup joins (type, name decode) do not fan out.
+#    c) WHERE filters on the driving table — replicate those filters
+#    d) UNION ALL / CTE combinations — replicate the full row-generating logic
+#
+# 3. Use simple source_table only when:
+#    - Stage SQL is SELECT * / SELECT cols FROM single_stage_base_table with no DISTINCT, no WHERE
+#    - All JOINs are LEFT JOINs to decode/lookup tables (one row per FK value guaranteed)
   config:
     meta:
       domain: <Domain>

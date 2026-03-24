@@ -21,8 +21,8 @@ models:
   - source_count_matches:
       name: count_check_intelcorporate_supplier_integrated_hierarchy
       # Stage SQL: CTE hie = supplier_hierarchy WHERE type = 'Enterprise Business Hierarchy'
-      # then SELECT DISTINCT child_supplier_id rows from hie with name lookups.
-      # Row count = DISTINCT child_supplier_id entries in 'Enterprise Business Hierarchy'.
+      # supplier_hierarchy itself is a DISTINCT view over supplier_hierarchy_pair + type JOIN.
+      # source_count_sql traces back to supplier_hierarchy_pair (base table) — never reference stage views.
       config:
         meta:
           description: Count check between source and target
@@ -30,9 +30,15 @@ models:
       arguments:
         source_count_sql: |
           SELECT COUNT(*) as source_row_count FROM (
-            SELECT DISTINCT hie.child_supplier_id
-            FROM cp_master_data.supplier_stage.supplier_hierarchy hie
-            WHERE hie.supplier_hierarchy_type_nm = 'Enterprise Business Hierarchy'
+            SELECT DISTINCT
+              hiePair.source_system_nm,
+              hiePair.child_supplier_id,
+              hiePair.parent_supplier_id,
+              hiePair.parent_supplier_id as global_ultimate_supplier_id
+            FROM cp_master_data.supplier_stage.supplier_hierarchy_pair hiePair
+            LEFT OUTER JOIN cp_master_data.supplier_stage.supplier_hierarchy_type hierType
+              ON hiePair.supplier_hierarchy_type_cd = hierType.supplier_hierarchy_type_cd
+            WHERE hierType.supplier_hierarchy_type_nm = 'Enterprise Business Hierarchy'
           )
   - no_duplicates:
       name: duplicate_check_intelcorporate_supplier_integrated_hierarchy
