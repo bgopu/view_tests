@@ -20,14 +20,23 @@ models:
         - ingest_ts
   - source_count_matches:
       name: count_check_intelproducts_supplier_auxiliary_profile
-      # Stage SQL: UNION ALL from LFA1 + but000 — count from stage view directly.
+      # Stage SQL: UNION ALL of (1) LFA1 WHERE SORTL NOT NULL AND ktokk='ZSBP' AND odq_changemode<>'D'
+      # and (2) but000 WHERE bu_group='ZSBP' AND bu_sort2 NOT NULL AND odq_changemode<>'D'.
       config:
         meta:
           description: Count check between source and target
           test_category: count_check
       arguments:
-        source_schema: cp_master_data.supplier_stage
-        source_table: supplier_auxiliary_profile
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT LIFNR AS supplier_id, 'Supply Planning Vendor Short Name' AS supplier_auxiliary_profile_attribute_nm
+            FROM cp_master_data.sap_mdg_s4_ingest.LFA1
+            WHERE SORTL IS NOT NULL AND SORTL <> '' AND ktokk = 'ZSBP' AND odq_changemode <> 'D'
+            UNION ALL
+            SELECT partner, 'Search Term 2'
+            FROM cp_master_data.sap_mdg_s4_ingest.but000
+            WHERE bu_group = 'ZSBP' AND bu_sort2 IS NOT NULL AND bu_sort2 <> '' AND odq_changemode <> 'D'
+          )
   - no_duplicates:
       name: duplicate_check_intelproducts_supplier_auxiliary_profile
       config:
