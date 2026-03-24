@@ -1,0 +1,60 @@
+version: 2
+models:
+- name: intelproducts_supplier_country_tax_association_detail
+  description: |
+    Intel Products Supplier Country Tax Association Detail.
+    Contains supplier country tax association records enriched with country name and
+    tax type name decode. IP view applies conditional masking on unencrypted_tax_number_id
+    based on tax_identifier_unencrypted_copy_ind flag.
+    Stage SQL: SELECT from supplier_stage.supplier_country_tax_association LEFT JOIN
+    country_tax_type (1:1 decode). country_tax_type join is a lookup decode.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - business_party_id
+        - country_cd
+        - tax_country_nm
+        - country_tax_type_cd
+        - country_tax_type_nm
+        - effective_start_dtm
+        - effective_end_dtm
+        - unencrypted_tax_number_id
+        - disregarded_business_organization_ind
+        - non_profit_business_organization_ind
+        - tax_classification_status_cd
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_supplier_country_tax_association_detail
+      # Base: supplier_stage.supplier_country_tax_association.
+      # LEFT JOIN to country_tax_type is a 1:1 decode lookup (no fan-out). Rule 3.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_schema: cp_master_data.supplier_stage
+        source_table: supplier_country_tax_association
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier_country_tax_association_detail
+      config:
+        meta:
+          description: Duplicate check on supplier_id + country_tax_type_cd + effective_start_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - country_tax_type_cd
+        - effective_start_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier_country_tax_association_detail

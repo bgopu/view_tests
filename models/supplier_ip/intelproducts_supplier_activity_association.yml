@@ -1,0 +1,65 @@
+version: 2
+models:
+- name: intelproducts_supplier_activity_association
+  description: |
+    Intel Products Supplier Activity Association.
+    Tracks lifecycle activity codes per supplier (e.g. NEW, REACTIVATE, BLOCK).
+    Stage SQL: UNION+RANK of reltio_ingest.supplieractivityassociation (priority 1) and
+    edw_supplier_history_ingest.supplier_ent_supl_actv_sts WHERE curr_rec_ind='Y' (priority 2).
+    RANK per (supplier_id, effective_end_dtm). Keep rnk=1, supplier_id NOT NULL.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - supplier_activity_cd
+        - supplier_activity_nm
+        - effective_start_dtm
+        - supplier_activity_requester_email_sent_dtm
+        - effective_end_dtm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_supplier_activity_association
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT a.supplier_id FROM (
+              SELECT a.*, Rank() OVER (PARTITION BY a.supplier_id, a.effective_end_dtm ORDER BY a.priority) AS rnk
+              FROM (
+                SELECT CAST(sAa.SupplierIdentifier AS INT) AS supplier_id, 1 AS priority,
+                  (IF(sAa.EffectiveEndDateTime > dateadd(Current_Timestamp,1),To_Timestamp('9999-12-31 00:00:00'),To_Timestamp(sAa.EffectiveEndDateTime))) AS effective_end_dtm
+                FROM cp_master_data.reltio_ingest.supplieractivityassociation sAa
+                UNION
+                SELECT busns_org_prty_id, 2,
+                  (IF(sts_eff_end_ts > dateadd(Current_Timestamp,1),To_Timestamp('9999-12-31 00:00:00'),To_Timestamp(sts_eff_end_ts)))
+                FROM cp_master_data.edw_supplier_history_ingest.supplier_ent_supl_actv_sts
+                WHERE curr_rec_ind = 'Y'
+              ) a
+            ) WHERE rnk = 1 AND supplier_id IS NOT NULL
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier_activity_association
+      config:
+        meta:
+          description: Duplicate check on supplier_id + supplier_activity_cd + effective_start_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - supplier_activity_cd
+        - effective_start_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier_activity_association

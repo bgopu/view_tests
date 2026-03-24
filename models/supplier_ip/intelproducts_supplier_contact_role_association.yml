@@ -1,0 +1,64 @@
+version: 2
+models:
+- name: intelproducts_supplier_contact_role_association
+  description: |
+    Intel Products Supplier Contact Role Association.
+    Associates external supplier contacts with their roles.
+    Stage SQL: SELECT DISTINCT from reltio_ingest.suppliercontactroleassociation
+    with LEFT JOIN lookups to decode contact name, role name, email, phone.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - supplier_contact_id
+        - supplier_contact_nm
+        - supplier_contact_role_cd
+        - supplier_contact_role_nm
+        - effective_start_dtm
+        - effective_end_dtm
+        - supplier_contact_email_id
+        - supplier_contact_phone_nbr
+        - primary_supplier_contact_ind
+        - supplier_contact_comment_txt
+        - supplier_contact_business_scope_title_txt
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_supplier_contact_role_association
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT
+              CAST(SupplierIdentifier AS INTEGER) AS supplier_id,
+              CAST(SupplierContactIdentifier AS INTEGER) AS supplier_contact_id,
+              SupplierContactRoleCode AS supplier_contact_role_cd,
+              to_timestamp(EffectiveStartDateTime) AS effective_start_dtm
+            FROM cp_master_data.reltio_ingest.suppliercontactroleassociation
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier_contact_role_association
+      config:
+        meta:
+          description: Duplicate check on supplier_id + supplier_contact_id + supplier_contact_role_cd + effective_start_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - supplier_contact_id
+        - supplier_contact_role_cd
+        - effective_start_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier_contact_role_association

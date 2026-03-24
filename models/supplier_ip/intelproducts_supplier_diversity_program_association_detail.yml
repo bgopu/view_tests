@@ -1,0 +1,71 @@
+version: 2
+models:
+- name: intelproducts_supplier_diversity_program_association_detail
+  description: |
+    Intel Products Supplier Diversity Program Association Detail.
+    Stage SQL: SELECT DISTINCT from supplier_diversity_program_association (base stage view)
+    with LEFT JOINs on lookup decode tables (diversity classification program category,
+    classification program, data source organization, verification category).
+    Base ingest: reltio_ingest.SupplierDiversityProgramAssociation WHERE supplier_id IS NOT NULL.
+    ESD union logic removed per DA guidance.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - supplier_diversity_third_party_provider_detail_txt
+        - supplier_diversity_certification_expiration_dt
+        - supplier_diversity_classification_program_category_cd
+        - supplier_diversity_classification_program_category_nm
+        - third_party_data_effective_start_dtm
+        - third_party_data_effective_end_dtm
+        - trusted_source_cd
+        - supplier_diversity_classification_program_cd
+        - supplier_diversity_classification_program_nm
+        - supplier_diversity_data_source_organization_cd
+        - supplier_diversity_data_source_organization_nm
+        - diversity_data_source_verification_category_cd
+        - diversity_data_source_verification_category_dsc
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_supplier_diversity_program_association_detail
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT
+              CAST(sdpa.SupplierIdentifier AS INT) AS supplier_id,
+              sdpa.SupplierDiversityClassificationProgramCode AS supplier_diversity_classification_program_cd,
+              sdpa.DiversityDataSourceOrganizationCode AS supplier_diversity_data_source_organization_cd,
+              sdpa.TrustedSourceCode AS trusted_source_cd,
+              To_Timestamp(sdpa.ThirdPartyDataEffectiveStartDateTime) AS third_party_data_effective_start_dtm
+            FROM cp_master_data.reltio_ingest.SupplierDiversityProgramAssociation sdpa
+            WHERE CAST(sdpa.SupplierIdentifier AS INT) IS NOT NULL
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier_diversity_program_association_detail
+      config:
+        meta:
+          description: Duplicate check on supplier_id + supplier_diversity_classification_program_cd + supplier_diversity_data_source_organization_cd + trusted_source_cd + third_party_data_effective_start_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - supplier_diversity_classification_program_cd
+        - supplier_diversity_data_source_organization_cd
+        - trusted_source_cd
+        - third_party_data_effective_start_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier_diversity_program_association_detail

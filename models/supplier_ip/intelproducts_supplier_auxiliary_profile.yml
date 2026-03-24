@@ -1,0 +1,47 @@
+version: 2
+models:
+- name: intelproducts_supplier_auxiliary_profile
+  description: |
+    Intel Products Supplier Auxiliary Profile.
+    Contains supplementary supplier profile attributes sourced from S4-MDG.
+    Stage SQL: UNION ALL of (1) Supply Planning Vendor Short Name from sap_mdg_s4_ingest.LFA1
+    WHERE SORTL IS NOT NULL AND ktokk='ZSBP' AND odq_changemode<>'D', and
+    (2) Search Term 2 from sap_mdg_s4_ingest.but000 WHERE bu_group='ZSBP'
+    AND bu_sort2 IS NOT NULL AND odq_changemode<>'D'.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - entity_id
+        - supplier_auxiliary_profile_attribute_nm
+        - supplier_auxiliary_profile_attribute_value_txt
+        - ingest_ts
+  - source_count_matches:
+      name: count_check_intelproducts_supplier_auxiliary_profile
+      # Stage SQL: UNION ALL from LFA1 + but000 — count from stage view directly.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_schema: cp_master_data.supplier_stage
+        source_table: supplier_auxiliary_profile
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier_auxiliary_profile
+      config:
+        meta:
+          description: Duplicate check on supplier_id + supplier_auxiliary_profile_attribute_nm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - supplier_auxiliary_profile_attribute_nm
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier_auxiliary_profile

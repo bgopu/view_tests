@@ -1,0 +1,59 @@
+version: 2
+models:
+- name: intelproducts_supplier_detail
+  description: |
+    Intel Products Supplier Detail.
+    Supplier summary view combining core supplier data with current trade/legal names
+    and current primary physical address (city, street). Stage SQL: SELECT DISTINCT * from
+    supplier (UNION+RANK driving) LEFT JOIN supplier_name (TRADE, currently effective) LEFT JOIN
+    supplier_name (LEGAL, currently effective) LEFT JOIN supplier_physical_address (currently effective).
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - country_cd
+        - tradestyle_business_organization_nm
+        - legal_business_organization_nm
+        - city_nm
+        - physical_street_address_txt
+        - change_dtm
+        - create_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_supplier_detail
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT a.supplier_id FROM (
+              SELECT a.*, Rank() OVER (PARTITION BY supplier_id ORDER BY priority) AS rnk
+              FROM (
+                SELECT CAST(SupplierIdentifier AS INT) AS supplier_id, 1 AS priority
+                FROM cp_master_data.reltio_ingest.supplier
+                UNION
+                SELECT busns_org_prty_id, 2
+                FROM cp_master_data.edw_supplier_history_ingest.supplier_ent_supl
+                WHERE curr_rec_ind = 'Y'
+              ) a
+            ) a WHERE rnk = 1 AND supplier_id IS NOT NULL
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier_detail
+      config:
+        meta:
+          description: Duplicate check on supplier_id
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier_detail

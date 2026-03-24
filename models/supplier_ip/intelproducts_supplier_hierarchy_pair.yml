@@ -1,0 +1,62 @@
+version: 2
+models:
+- name: intelproducts_supplier_hierarchy_pair
+  description: |
+    Intel Products Supplier Hierarchy Pair.
+    Base supplier hierarchy pairs (parent-child relationships) across all hierarchy types
+    including LGLHIER, HIERAUG (augmented), and SIH (Strategic Intel Hierarchy).
+    Stage SQL: Complex CTE union of reltio_ingest.supplierhierarchypair and
+    edw_supplier_history_ingest.supplier_ent_busns_reltn_pr, with augmented/SIH hierarchy
+    generation. DISTINCT * applied as final deduplication.
+    This view is the base for intelproducts_supplier_hierarchy (which adds type/class decodes).
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - parent_supplier_id
+        - child_supplier_id
+        - supplier_hierarchy_type_cd
+        - effective_start_dtm
+        - supplier_hierarchy_relationship_classification_cd
+        - effective_end_dtm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_supplier_hierarchy_pair
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT
+              hiePair.source_system_nm,
+              hiePair.parent_supplier_id,
+              hiePair.child_supplier_id,
+              hiePair.supplier_hierarchy_type_cd,
+              hiePair.effective_start_dtm
+            FROM cp_master_data.supplier_stage.supplier_hierarchy_pair hiePair
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier_hierarchy_pair
+      config:
+        meta:
+          description: Duplicate check on child_supplier_id + parent_supplier_id + supplier_hierarchy_type_cd + effective_start_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - child_supplier_id
+        - parent_supplier_id
+        - supplier_hierarchy_type_cd
+        - effective_start_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier_hierarchy_pair

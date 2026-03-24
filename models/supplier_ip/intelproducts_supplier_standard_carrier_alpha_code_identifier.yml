@@ -1,0 +1,63 @@
+version: 2
+models:
+- name: intelproducts_supplier_standard_carrier_alpha_code_identifier
+  description: |
+    Intel Products Supplier Standard Carrier Alpha Code (SCAC) Identifier.
+    Maps supplier_id to their SCAC identifiers (transportation carrier codes).
+    Stage SQL: UNION+RANK of reltio_ingest.supplierstandardcarrieralphacodesidentifier (priority 1)
+    and edw_supplier_history_ingest.supplier_ent_supl_scac_id (priority 2).
+    RANK per (supplier_id, supplier_standard_carrier_alpha_code_id). rnk=1 only.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - supplier_standard_carrier_alpha_code_id
+        - effective_start_dtm
+        - intel_standard_carrier_alpha_code_ind
+        - effective_end_dtm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_supplier_standard_carrier_alpha_code_identifier
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT supplier_id, supplier_standard_carrier_alpha_code_id
+            FROM (
+              SELECT a.*, Rank() OVER (PARTITION BY supplier_id, supplier_standard_carrier_alpha_code_id ORDER BY priority) AS rnk
+              FROM (
+                SELECT 'RELTIO' AS source_system_nm, 1 AS priority,
+                  CAST(SupplierIdentifier AS INT) AS supplier_id,
+                  SupplierStandardCarrierAlphaCodeIdentifier AS supplier_standard_carrier_alpha_code_id
+                FROM cp_master_data.reltio_ingest.supplierstandardcarrieralphacodesidentifier
+                UNION
+                SELECT 'ESD', 2, a.busns_org_prty_id, a.supl_scac_id
+                FROM cp_master_data.edw_supplier_history_ingest.supplier_ent_supl_scac_id a
+              ) a
+            ) WHERE rnk = 1
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier_standard_carrier_alpha_code_identifier
+      config:
+        meta:
+          description: Duplicate check on supplier_id + supplier_standard_carrier_alpha_code_id
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - supplier_standard_carrier_alpha_code_id
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier_standard_carrier_alpha_code_identifier

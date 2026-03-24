@@ -1,0 +1,58 @@
+version: 2
+models:
+- name: intelproducts_supplier_internal_vendor_detail
+  description: |
+    Intel Products Supplier Internal Vendor Detail.
+    Contains internal SAP MDG and ECC vendor records for IP-zone suppliers.
+    Stage SQL: UNION of S4-MDG (sap_mdg_s4_ingest.LFA1 WHERE ktokk IN ('ZICO','ZIPL') or ORT01='ANYWHERE')
+    and ECC (sap_ecc_ingest.LFA1 WHERE ktokk IN ('ZICO','ZIPL','0001')) data with segregation_cd logic.
+    IP view applies WHERE segregation_cd='IP' OR segregation_cd IS NULL.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - supplier_trade_style_nm
+        - supplier_legal_nm
+        - supplier_account_group_nm
+        - physical_street_address_txt
+        - city_nm
+        - country_cd
+        - active_ind
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_supplier_internal_vendor_detail
+      # Stage view: UNION of S4-MDG + ECC LFA1 filtered records with segregation_cd.
+      # IP view WHERE segregation_cd='IP' OR segregation_cd IS NULL.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT *
+            FROM cp_master_data.supplier_stage.supplier_internal_vendor_detail
+            WHERE segregation_cd = 'IP' OR segregation_cd IS NULL
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier_internal_vendor_detail
+      config:
+        meta:
+          description: Duplicate check on supplier_id + source_system_nm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - source_system_nm
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier_internal_vendor_detail

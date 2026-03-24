@@ -1,0 +1,60 @@
+version: 2
+models:
+- name: intelproducts_supplier_electronic_address_detail
+  description: |
+    Intel Products Supplier Electronic Address Detail.
+    Contains supplier electronic address information enriched with address usage,
+    location type, and trusted source details. Stage view joins supplier_electronic_address
+    with electronic_address_usage_location_association, electronic_address_type,
+    trusted_source, address_usage_type, and address_location_type.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - business_party_id
+        - electronic_address_type_nm
+        - effective_start_dtm
+        - effective_end_dtm
+        - electronic_address_txt
+        - trusted_source_nm
+        - address_usage_type_nm
+        - address_location_type_nm
+        - address_usage_location_effective_start_dtm
+        - address_usage_location_effective_end_dtm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_supplier_electronic_address_detail
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count
+          FROM cp_master_data.supplier_stage.supplier_electronic_address sea
+          LEFT OUTER JOIN cp_master_data.supplier_stage.electronic_address_usage_location_association eaula
+            ON sea.electronic_address_id = eaula.electronic_address_id
+            AND sea.source_system_nm = eaula.source_system_nm
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier_electronic_address_detail
+      config:
+        meta:
+          description: Duplicate check on supplier_id + electronic_address_type_nm + effective_start_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - electronic_address_type_nm
+        - effective_start_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier_electronic_address_detail

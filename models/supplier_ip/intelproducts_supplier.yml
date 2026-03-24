@@ -1,0 +1,63 @@
+version: 2
+models:
+- name: intelproducts_supplier
+  description: |
+    Intel Products Supplier base view.
+    Deduplicates RELTIO and ESD sources by ranking RELTIO (priority 1) over ESD
+    (priority 2), taking the highest-priority record per supplier_id.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - country_cd
+        - country_subdivision_cd
+        - originating_trusted_source_cd
+        - updating_trusted_source_cd
+        - new_supplier_notification_sent_on_dt
+        - last_update_trusted_source_dtm
+        - medium_exchange_instruction_key_nm
+        - transportation_zone_cd
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+        - asof_source_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_supplier
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT a.supplier_id FROM (
+              SELECT a.*, Rank() OVER (PARTITION BY supplier_id ORDER BY priority) AS rnk
+              FROM (
+                SELECT CAST(SupplierIdentifier AS INT) AS supplier_id, 1 AS priority
+                FROM cp_master_data.reltio_ingest.supplier
+                UNION
+                SELECT busns_org_prty_id, 2
+                FROM cp_master_data.edw_supplier_history_ingest.supplier_ent_supl
+                WHERE curr_rec_ind = 'Y'
+              ) a
+            ) a WHERE rnk = 1 AND supplier_id IS NOT NULL
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier
+      config:
+        meta:
+          description: Duplicate check on supplier_id
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier

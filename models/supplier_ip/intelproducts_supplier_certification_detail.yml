@@ -1,0 +1,59 @@
+version: 2
+models:
+- name: intelproducts_supplier_certification_detail
+  description: |
+    Intel Products Supplier Certification Detail.
+    Contains supplier certification and program association details.
+    Stage SQL: SELECT * from supplier_stage.supplier_certification_detail,
+    which enriches supplier certification records with decode columns.
+    Base ingest: reltio_ingest.SupplierCertificationProgramAssociation.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - supplier_certificate_id
+        - certification_dt
+        - supplier_certification_classification_program_cd
+        - industry_standard_supplier_diversity_classification_program_nm
+        - supplier_certification_classification_program_dsc
+        - supplier_certification_classification_program_category_cd
+        - supplier_diversity_classification_program_category_nm
+        - supplier_diversity_classification_program_category_dsc
+        - diversity_certification_expiration_dt
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+        - mview_ts
+        - eca_xfrm_create_utc_dtm
+        - eca_xfrm_update_utc_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_supplier_certification_detail
+      # Base ingest table: reltio_ingest.SupplierCertificationProgramAssociation.
+      # Stage view adds 1:1 decode joins. Rule 3: source_table.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_schema: cp_master_data.reltio_ingest
+        source_table: SupplierCertificationProgramAssociation
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier_certification_detail
+      config:
+        meta:
+          description: Duplicate check on supplier_id + supplier_certification_classification_program_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - supplier_certification_classification_program_cd
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier_certification_detail

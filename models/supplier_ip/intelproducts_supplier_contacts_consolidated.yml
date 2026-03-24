@@ -1,0 +1,73 @@
+version: 2
+models:
+- name: intelproducts_supplier_contacts_consolidated
+  description: |
+    Intel Products Supplier Contacts Consolidated.
+    Consolidates external contacts (from supplier_contact_role_association) and
+    internal Intel contacts (from supplier_intel_contact_role_association) via UNION,
+    with LEFT JOIN to supplier_name_address_lifecycle_detail for supplier name and status.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - supplier_nm
+        - supplier_current_lifecycle_status_type_nm
+        - effective_start_dtm
+        - effective_end_dtm
+        - worker_worldwide_id
+        - supplier_contact_id
+        - supplier_contact_nm
+        - supplier_consolidated_contact_role_cd
+        - supplier_consolidated_contact_role_nm
+        - supplier_contact_email_id
+        - supplier_contact_phone_nbr
+        - primary_contact_ind
+        - supplier_consolidated_contact_comment_txt
+        - supplier_consolidated_contact_business_scope_title_txt
+        - supplier_active_ind
+        - contact_deleted_ind
+        - contact_type_cd
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_supplier_contacts_consolidated
+      # Stage SQL: UNION (dedup) of supplier_contact_role_association (EXTERNAL) and
+      # supplier_intel_contact_role_association (INTERNAL) with LEFT JOIN for enrichment.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT supplier_id, effective_start_dtm, supplier_contact_id,
+              supplier_contact_role_cd AS contact_role_cd, 'EXTERNAL' AS contact_type_cd
+            FROM cp_master_data.supplier_stage.supplier_contact_role_association
+            UNION
+            SELECT supplier_id, effective_start_dtm, NULL AS supplier_contact_id,
+              supplier_intel_contact_role_cd AS contact_role_cd, 'INTERNAL' AS contact_type_cd
+            FROM cp_master_data.supplier_stage.supplier_intel_contact_role_association
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier_contacts_consolidated
+      config:
+        meta:
+          description: Duplicate check on supplier_id + contact_type_cd + effective_start_dtm + supplier_consolidated_contact_role_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - contact_type_cd
+        - effective_start_dtm
+        - supplier_consolidated_contact_role_cd
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier_contacts_consolidated

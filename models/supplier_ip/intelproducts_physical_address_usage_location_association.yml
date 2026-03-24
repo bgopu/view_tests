@@ -1,0 +1,72 @@
+version: 2
+models:
+- name: intelproducts_physical_address_usage_location_association
+  description: |
+    Intel Products Physical Address Usage Location Association.
+    Maps physical addresses to their usage type and location type.
+    Stage SQL: UNION+RANK of reltio_ingest.physicaladdressusagelocationassociation (priority 1)
+    and edw_supplier_history_ingest.supplier_ent_addr_usg_loc_assoc (priority 2).
+    RANK per (physical_address_id, address_location_type_cd, address_usage_type_cd, effective_start_dtm).
+    No additional WHERE filter (rnk=1 only deduplication).
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - physical_address_id
+        - address_location_type_cd
+        - address_usage_type_cd
+        - effective_start_dtm
+        - contact_allowed_ind
+        - effective_end_dtm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_physical_address_usage_location_association
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT source_system_nm, physical_address_id, address_location_type_cd, address_usage_type_cd, effective_start_dtm
+            FROM (
+              SELECT a.*, Rank() OVER (PARTITION BY physical_address_id, address_location_type_cd, address_usage_type_cd, effective_start_dtm ORDER BY priority) AS rnk
+              FROM (
+                SELECT 'RELTIO' AS source_system_nm, 1 AS priority,
+                  CAST(pAu.PhysicalAddressIdentifier AS INT) AS physical_address_id,
+                  pAu.AddressLocationTypeCode AS address_location_type_cd,
+                  pAu.AddressUsageTypeCode AS address_usage_type_cd,
+                  to_timestamp(pAu.EffectiveStartDateTime) AS effective_start_dtm
+                FROM cp_master_data.reltio_ingest.physicaladdressusagelocationassociation pAu
+                UNION
+                SELECT 'ESD', 2, a.phys_addr_id,
+                  LEFT(a.addr_loc_type_cmv_id, 10),
+                  LEFT(a.addr_usg_type_cmv_id, 10),
+                  from_utc_timestamp(a.eff_strt_ts, 'UTC+8')
+                FROM cp_master_data.edw_supplier_history_ingest.supplier_ent_addr_usg_loc_assoc a
+              ) a
+            ) WHERE rnk = 1
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_physical_address_usage_location_association
+      config:
+        meta:
+          description: Duplicate check on physical_address_id + address_location_type_cd + address_usage_type_cd + effective_start_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - physical_address_id
+        - address_location_type_cd
+        - address_usage_type_cd
+        - effective_start_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_physical_address_usage_location_association

@@ -1,0 +1,56 @@
+version: 2
+models:
+- name: intelproducts_business_party_third_party_trusted_source_cross_reference
+  description: |
+    Intel Products Business Party Third Party Trusted Source Cross Reference.
+    Cross-references suppliers with their third-party trusted source identifiers
+    (e.g. D&B DUNS, Dun & Bradstreet). Stage SQL: SELECT from
+    reltio_ingest.businesspartythirdpartytrustedsourcecrossreference with LEFT JOINs
+    to enterprise_worker (2x, 1:1 decode for create/change agent ids). No DISTINCT, no WHERE.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - trusted_source_cd
+        - third_party_trusted_data_source_cd
+        - third_party_trusted_source_identifier_cd
+        - third_party_trusted_source_id
+        - effective_start_dtm
+        - effective_end_dtm
+        - third_party_trusted_source_identifier_change_reason_cd
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_business_party_third_party_trusted_source_cross_reference
+      # Base ingest: reltio_ingest.businesspartythirdpartytrustedsourcecrossreference.
+      # LEFT JOINs to enterprise_worker are 1:1 lookups. No WHERE filter. Rule 3: source_table.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_schema: cp_master_data.reltio_ingest
+        source_table: businesspartythirdpartytrustedsourcecrossreference
+  - no_duplicates:
+      name: duplicate_check_intelproducts_business_party_third_party_trusted_source_cross_reference
+      config:
+        meta:
+          description: Duplicate check on supplier_id + trusted_source_cd + third_party_trusted_source_identifier_cd + effective_start_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - trusted_source_cd
+        - third_party_trusted_source_identifier_cd
+        - effective_start_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_business_party_third_party_trusted_source_cross_reference

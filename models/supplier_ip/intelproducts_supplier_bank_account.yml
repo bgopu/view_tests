@@ -1,0 +1,66 @@
+version: 2
+models:
+- name: intelproducts_supplier_bank_account
+  description: |
+    Intel Products Supplier Bank Account.
+    Contains supplier bank account information sourced from reltio_ingest.SupplierBankAccount.
+    Stage SQL: SELECT from reltio_ingest.SupplierBankAccount with LEFT JOINs to
+    enterprise_worker (2x, 1:1 decode for create/change agent ids). No DISTINCT, no WHERE.
+    ESD UNION logic commented out per DA. WHERE supplier_id IS NOT NULL applied.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - country_cd
+        - bank_key_cd
+        - supplier_bank_account_sequence_nbr
+        - bank_account_nbr
+        - unencrypted_last_four_characters_bank_account_nbr
+        - primary_bank_account_ind
+        - bank_account_holder_nm
+        - effective_start_dtm
+        - effective_end_dtm
+        - intermediary_bank_ind
+        - international_bank_account_nbr
+        - bank_account_type_control_nm
+        - currency_cd
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_supplier_bank_account
+      # Base ingest: reltio_ingest.SupplierBankAccount WHERE supplier_id IS NOT NULL.
+      # LEFT JOINs to enterprise_worker are 1:1 lookups. Rule 2c: WHERE filter.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT CAST(SupplierIdentifier AS INT) AS supplier_id
+            FROM cp_master_data.reltio_ingest.SupplierBankAccount
+            WHERE CAST(SupplierIdentifier AS INT) IS NOT NULL
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier_bank_account
+      config:
+        meta:
+          description: Duplicate check on supplier_id + bank_key_cd + supplier_bank_account_sequence_nbr + effective_start_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - bank_key_cd
+        - supplier_bank_account_sequence_nbr
+        - effective_start_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier_bank_account

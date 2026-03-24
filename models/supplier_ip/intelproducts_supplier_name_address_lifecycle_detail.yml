@@ -1,0 +1,64 @@
+version: 2
+models:
+- name: intelproducts_supplier_name_address_lifecycle_detail
+  description: |
+    Intel Products Supplier Name Address Lifecycle Detail.
+    Provides one row per supplier combining current lifecycle status, current trade/legal name,
+    and current primary physical address (ORDER > REMIT > MFGAT > other > any effective).
+    Stage SQL: SELECT DISTINCT from supplier_lifecycle_status (ROW_NUMBER per supplier_id,
+    latest effective_end_dtm) LEFT JOINs to supplier_name (TRADE, currently effective),
+    supplier_name (LEGAL, currently effective), supplier_physical_address (by usage priority),
+    and geography_hierarchy for geography_short_cd.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - business_party_id
+        - supplier_nm
+        - current_lifecycle_status_type_nm
+        - current_lifecycle_status_effective_start_dtm
+        - physical_street_address_txt
+        - city_nm
+        - country_subdivision_cd
+        - country_subdivision_nm
+        - country_cd
+        - country_nm
+        - postal_cd
+        - geography_short_cd
+        - last_updated_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_supplier_name_address_lifecycle_detail
+      # Stage SQL: one row per supplier driven by supplier_lifecycle_status
+      # ROW_NUMBER() OVER (PARTITION BY supplier_id ORDER BY effective_end_dtm DESC).
+      # LEFT JOINs to name and address do not fan out (ROW_NUMBER used internally).
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT supplier_id
+            FROM (
+              SELECT supplier_id, ROW_NUMBER() OVER (PARTITION BY supplier_id ORDER BY effective_end_dtm DESC) as row_num
+              FROM cp_master_data.supplier_stage.supplier_lifecycle_status
+            ) WHERE row_num = 1
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier_name_address_lifecycle_detail
+      config:
+        meta:
+          description: Duplicate check on supplier_id
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier_name_address_lifecycle_detail
