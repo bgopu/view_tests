@@ -64,14 +64,31 @@ models:
         - change_dtm
   - source_count_matches:
       name: count_check_intelcorporate_direct_customer_profile
-      arguments:
-        source_schema: cp_master_data.customer_stage
-        source_table: direct_customer_profile
+      # Stage SQL: UNION of mdgs4_ingest_base.kna1 (seq=2, S4 MDG) + sap_ecc_ingest.kna1 (seq=1, ECC).
+      # INNER JOIN to max(sequence_nbr) per KUNNR keeps highest-priority source record.
+      # LEFT JOINs to decode tables (t016t, tvk6t) are 1:1 lookups — no fan-out.
       config:
         meta:
-          description: 'Count check between source and target: customer_stage.direct_customer_profile
-            row count must match intelcorporate_direct_customer_profile'
+          description: Count check between source and target
           test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT a.KUNNR AS direct_customer_profile_id
+            FROM (
+              SELECT 2 AS sequence_nbr, KUNNR FROM cp_master_data.mdgs4_ingest_base.kna1 WHERE odq_changemode <> 'D'
+              UNION
+              SELECT 1, KUNNR FROM cp_enterprise_general.sap_ecc_ingest.kna1 WHERE odq_changemode <> 'D'
+            ) a
+            INNER JOIN (
+              SELECT MAX(sequence_nbr) AS sequence_nbr, KUNNR
+              FROM (
+                SELECT 2 AS sequence_nbr, KUNNR FROM cp_master_data.mdgs4_ingest_base.kna1 WHERE odq_changemode <> 'D'
+                UNION
+                SELECT 1, KUNNR FROM cp_enterprise_general.sap_ecc_ingest.kna1 WHERE odq_changemode <> 'D'
+              ) x GROUP BY KUNNR
+            ) b ON a.sequence_nbr = b.sequence_nbr AND a.KUNNR = b.KUNNR
+          )
   - no_duplicates:
       name: duplicate_check_intelcorporate_direct_customer_profile
       arguments:

@@ -55,14 +55,27 @@ models:
         - change_dtm
   - source_count_matches:
       name: count_check_intelcorporate_storage_location
-      arguments:
-        source_schema: cp_master_data.location_stage
-        source_table: storage_location
+      # Stage SQL: UNION ALL of sap_mdg_s4_ingest.ZDS_LGORT_ATTR_TEXT (S4 MDG)
+      # and mdgs4_ingest.YDS_MDG_0STOR_LOC_ATTR_TEXT (MDG CDS), both WHERE odq_changemode<>'D'.
+      # Second branch excludes records in plant_storage_location_mapping (dedup between sources).
       config:
         meta:
-          description: 'Count check between source and target: location_stage.storage_location
-            row count must match intelcorporate_storage_location'
+          description: Count check between source and target
           test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT PLANT AS plant_cd, LGORT AS storage_location_cd
+            FROM cp_master_data.sap_mdg_s4_ingest.ZDS_LGORT_ATTR_TEXT
+            WHERE odq_changemode <> 'D'
+            UNION ALL
+            SELECT Y0PLANT, YSTOR_LOC
+            FROM cp_master_data.mdgs4_ingest.YDS_MDG_0STOR_LOC_ATTR_TEXT
+            WHERE (YSTOR_LOC, Y0PLANT) NOT IN (
+              SELECT legacy_storage_location_cd, legacy_plant_cd
+              FROM cp_master_data.location_stage.plant_storage_location_mapping
+            )
+          )
   - no_duplicates:
       name: duplicate_check_intelcorporate_storage_location
       arguments:

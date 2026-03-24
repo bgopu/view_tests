@@ -23,14 +23,30 @@ models:
         - change_dtm
   - source_count_matches:
       name: count_check_intelcorporate_sales_organization
-      arguments:
-        source_schema: cp_master_data.customer_stage
-        source_table: sales_organization
+      # Stage SQL: UNION of sap_mdg_s4_ingest.tvko (seq=2, S4 MDG) + sap_ecc_ingest.tvko (seq=1, ECC).
+      # INNER JOIN to max(sequence_nbr) per sales_organization_cd keeps highest-priority source.
       config:
         meta:
-          description: 'Count check between source and target: customer_stage.sales_organization
-            row count must match intelcorporate_sales_organization'
+          description: Count check between source and target
           test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT a.vkorg AS sales_organization_cd
+            FROM (
+              SELECT 2 AS sequence_nbr, vkorg FROM cp_master_data.sap_mdg_s4_ingest.tvko WHERE odq_changemode <> 'D'
+              UNION
+              SELECT 1, vkorg FROM cp_enterprise_general.sap_ecc_ingest.tvko WHERE odq_changemode <> 'D'
+            ) a
+            INNER JOIN (
+              SELECT MAX(sequence_nbr) AS sequence_nbr, vkorg
+              FROM (
+                SELECT 2 AS sequence_nbr, vkorg FROM cp_master_data.sap_mdg_s4_ingest.tvko WHERE odq_changemode <> 'D'
+                UNION
+                SELECT 1, vkorg FROM cp_enterprise_general.sap_ecc_ingest.tvko WHERE odq_changemode <> 'D'
+              ) x GROUP BY vkorg
+            ) b ON a.sequence_nbr = b.sequence_nbr AND a.vkorg = b.vkorg
+          )
   - no_duplicates:
       name: duplicate_check_intelcorporate_sales_organization
       arguments:
