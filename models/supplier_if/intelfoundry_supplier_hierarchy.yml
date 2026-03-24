@@ -1,0 +1,103 @@
+version: 2
+models:
+- name: intelfoundry_supplier_hierarchy
+  description: |
+    Intel Foundry Supplier Hierarchy.
+    Contains supplier hierarchy relationships. Stage view joins supplier_hierarchy_pair
+    with supplier_hierarchy_type and supplier_hierarchy_relationship_classification.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_hierarchy_type_nm
+        - global_ultimate_supplier_id
+        - parent_supplier_id
+        - child_supplier_id
+        - effective_start_dtm
+        - effective_end_dtm
+        - supplier_hierarchy_relationship_classification_nm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelfoundry_supplier_hierarchy
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT
+              hiePair.source_system_nm,
+              hierType.supplier_hierarchy_type_nm,
+              hiePair.parent_supplier_id,
+              hiePair.child_supplier_id,
+              hiePair.effective_start_dtm,
+              hiePair.effective_end_dtm
+            FROM cp_master_data.supplier_stage.supplier_hierarchy_pair hiePair
+            LEFT OUTER JOIN cp_master_data.supplier_stage.supplier_hierarchy_type hierType
+              ON hiePair.supplier_hierarchy_type_cd = hierType.supplier_hierarchy_type_cd
+            LEFT OUTER JOIN cp_master_data.supplier_stage.supplier_hierarchy_relationship_classification hierClass
+              ON hiePair.supplier_hierarchy_relationship_classification_cd = hierClass.supplier_hierarchy_relationship_classification_cd
+          )
+  - no_duplicates:
+      name: duplicate_check_intelfoundry_supplier_hierarchy
+      config:
+        meta:
+          description: Duplicate check on child_supplier_id + parent_supplier_id + supplier_hierarchy_type_nm + effective_start_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - child_supplier_id
+        - parent_supplier_id
+        - supplier_hierarchy_type_nm
+        - effective_start_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: IF
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_if.intelfoundry_supplier_hierarchy
+  columns:
+  - name: source_system_nm
+    description: Source system name
+    data_type: string
+  - name: supplier_hierarchy_type_nm
+    description: Supplier hierarchy type name
+    data_type: string
+  - name: global_ultimate_supplier_id
+    description: Global ultimate parent supplier identifier
+    data_type: string
+  - name: parent_supplier_id
+    description: Parent supplier identifier
+    data_type: string
+  - name: child_supplier_id
+    description: Child supplier identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: effective_start_dtm
+    description: Effective start datetime
+    data_type: timestamp
+  - name: effective_end_dtm
+    description: Effective end datetime
+    data_type: timestamp
+  - name: supplier_hierarchy_relationship_classification_nm
+    description: Supplier hierarchy relationship classification name
+    data_type: string
+  - name: create_agent_id
+    description: Created by agent identifier
+    data_type: string
+  - name: create_dtm
+    description: Created datetime
+    data_type: timestamp
+  - name: change_agent_id
+    description: Changed by agent identifier
+    data_type: string
+  - name: change_dtm
+    description: Changed datetime
+    data_type: timestamp

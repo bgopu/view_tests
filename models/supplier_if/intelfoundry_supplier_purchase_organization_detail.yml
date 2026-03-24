@@ -1,0 +1,111 @@
+version: 2
+models:
+- name: intelfoundry_supplier_purchase_organization_detail
+  description: |
+    Intel Foundry Supplier Purchase Organization Detail.
+    Stage SQL: UNION+RANK of reltio_ingest.SupplierPurchaseOrganizationAssociation (priority 1)
+    and edw_supplier_history_ingest.supplier_ent_supl_purch_org_assoc (priority 2, WHERE purch_org_cd NOT LIKE 'S%').
+    RANK per (supplier_id, purchase_organization_cd, effective_start_dtm). keep rnk=1, supplier_id NOT NULL.
+    purchase_organization_detail view applies DISTINCT on result.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - purchase_organization_cd
+        - effective_start_dtm
+        - effective_end_dtm
+        - supplier_purchase_organization_type_nm
+        - purchasing_organization_assignment_type_cd
+        - automatic_purchase_order_ind
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelfoundry_supplier_purchase_organization_detail
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT source_system_nm, supplier_id, purchase_organization_cd, effective_start_dtm
+            FROM (
+              SELECT a.*, Rank() OVER (PARTITION BY supplier_id, purchase_organization_cd, effective_start_dtm ORDER BY priority) AS rnk
+              FROM (
+                SELECT 'RELTIO' AS source_system_nm, 1 AS priority,
+                  CAST(SupplierIdentifier AS INT) AS supplier_id,
+                  PurchaseOrganizationCode AS purchase_organization_cd,
+                  to_timestamp(regexp_replace(EffectiveStartDateTime,'(\\.\\d{3,})','.000')) AS effective_start_dtm
+                FROM cp_master_data.reltio_ingest.SupplierPurchaseOrganizationAssociation
+                UNION
+                SELECT CASE WHEN src_sys_nm='Hana-Enterprise' THEN 'RELTIO' ELSE src_sys_nm END,
+                  2, busns_org_prty_id, trim(purch_org_cd), to_utc_timestamp(eff_strt_ts,'PST')
+                FROM cp_master_data.edw_supplier_history_ingest.supplier_ent_supl_purch_org_assoc
+                WHERE purch_org_cd NOT LIKE 'S%'
+              ) a
+            ) WHERE rnk = 1 AND supplier_id IS NOT NULL
+          )
+  - no_duplicates:
+      name: duplicate_check_intelfoundry_supplier_purchase_organization_detail
+      config:
+        meta:
+          description: Duplicate check on source_system_nm + supplier_id + purchase_organization_cd + effective_start_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - purchase_organization_cd
+        - effective_start_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: IF
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_if.intelfoundry_supplier_purchase_organization_detail
+  columns:
+  - name: source_system_nm
+    description: Source system name (RELTIO or ESD)
+    data_type: string
+  - name: supplier_id
+    description: Supplier identifier
+    data_type: integer
+    tests:
+    - not_null
+  - name: purchase_organization_cd
+    description: Purchase organization code
+    data_type: string
+    tests:
+    - not_null
+  - name: effective_start_dtm
+    description: Effective start datetime
+    data_type: timestamp
+  - name: effective_end_dtm
+    description: Effective end datetime
+    data_type: timestamp
+  - name: supplier_purchase_organization_type_nm
+    description: Supplier purchase organization type name
+    data_type: string
+  - name: purchasing_organization_assignment_type_cd
+    description: Purchasing organization assignment type code
+    data_type: string
+  - name: automatic_purchase_order_ind
+    description: Automatic purchase order indicator
+    data_type: string
+  - name: create_agent_id
+    description: Created by agent identifier
+    data_type: string
+  - name: create_dtm
+    description: Created datetime
+    data_type: timestamp
+  - name: change_agent_id
+    description: Changed by agent identifier
+    data_type: string
+  - name: change_dtm
+    description: Changed datetime
+    data_type: timestamp

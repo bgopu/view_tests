@@ -1,0 +1,94 @@
+version: 2
+models:
+- name: intelproducts_supplier_business_party_role_association_detail
+  description: |
+    Intel Products Supplier Business Party Role Association Detail.
+    Enriches supplier role associations with role name decode.
+    Stage SQL chain: supplier_business_party_role_association_detail →
+    supplier_role_association (stage view) → reltio_ingest.supplierroleassociation
+    WHERE supplier_id IS NOT NULL. ESD union logic commented out per DA.
+    LEFT JOIN to supplier_stage.business_party_role is a 1:1 decode.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - business_party_id
+        - business_party_role_nm
+        - effective_start_dtm
+        - effective_end_dtm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_supplier_business_party_role_association_detail
+      # Base ingest table: reltio_ingest.supplierroleassociation.
+      # WHERE CAST(SupplierIdentifier AS INT) IS NOT NULL. Rule 2c: WHERE filter → source_count_sql.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT CAST(SupplierIdentifier AS INT) AS supplier_id,
+              BusinessPartyRoleCode AS business_party_role_cd,
+              to_timestamp(EffectiveStartDateTime) AS effective_start_dtm
+            FROM cp_master_data.reltio_ingest.supplierroleassociation
+            WHERE CAST(SupplierIdentifier AS INT) IS NOT NULL
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier_business_party_role_association_detail
+      config:
+        meta:
+          description: Duplicate check on supplier_id + business_party_role_nm + effective_start_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - business_party_role_nm
+        - effective_start_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier_business_party_role_association_detail
+  columns:
+  - name: source_system_nm
+    description: Source system name (RELTIO)
+    data_type: string
+  - name: supplier_id
+    description: Supplier identifier
+    data_type: integer
+    tests:
+    - not_null
+  - name: business_party_id
+    description: Business party identifier (same as supplier_id)
+    data_type: integer
+  - name: business_party_role_nm
+    description: Business party role name (decoded from role code)
+    data_type: string
+  - name: effective_start_dtm
+    description: Effective start datetime
+    data_type: timestamp
+  - name: effective_end_dtm
+    description: Effective end datetime
+    data_type: timestamp
+  - name: create_agent_id
+    description: Created by agent identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: create_dtm
+    description: Created datetime
+    data_type: timestamp
+  - name: change_agent_id
+    description: Changed by agent identifier
+    data_type: string
+  - name: change_dtm
+    description: Changed datetime
+    data_type: timestamp
