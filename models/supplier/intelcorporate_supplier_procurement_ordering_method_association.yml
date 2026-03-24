@@ -1,0 +1,107 @@
+version: 2
+models:
+- name: intelcorporate_supplier_procurement_ordering_method_association
+  description: |
+    Intel Corporate Supplier Procurement Ordering Method Association.
+    Stage SQL: UNION ALL of two SAP S4 MDG branches:
+    1) sap_mdg_s4_ingest.but0id INNER JOIN supplier_stage.supplier (Ariba vendor IDs)
+    2) sap_mdg_s4_ingest.LFA1 + adr6 + adrt + adrc INNER JOIN supplier_stage.supplier
+       WHERE adrt.comm_type='INT' AND remark LIKE '%ARIBA%' (Ariba email addresses).
+    Both branches filter odq_changemode <> 'D'. Source: S4 MDG.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - software_asset_id
+        - effective_start_dtm
+        - effective_end_dtm
+        - third_party_procurement_ordering_method_txt
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelcorporate_supplier_procurement_ordering_method_association
+      # Stage SQL: UNION ALL of 2 SAP branches with INNER JOINs to supplier_stage.supplier.
+      # source_count_sql replicates the full UNION ALL logic.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT s.supplier_id, b.idnumber AS third_party_procurement_ordering_method_txt,
+              to_timestamp(b.valid_date_from,'yyyyMMdd') AS effective_start_dtm
+            FROM cp_master_data.supplier_stage.supplier s
+            INNER JOIN cp_master_data.sap_mdg_s4_ingest.but0id b
+              ON s.supplier_id = CAST(b.partner AS INTEGER)
+              AND b.idnumber IS NOT NULL AND b.odq_changemode <> 'D'
+            UNION ALL
+            SELECT s1.supplier_id, b2.smtp_addr AS third_party_procurement_ordering_method_txt,
+              to_timestamp(b4.date_from,'yyyyMMdd') AS effective_start_dtm
+            FROM cp_master_data.supplier_stage.supplier s1
+            INNER JOIN cp_master_data.sap_mdg_s4_ingest.LFA1 b1
+              ON s1.supplier_id = b1.lifnr AND b1.odq_changemode <>'D'
+            INNER JOIN cp_master_data.sap_mdg_s4_ingest.adr6 b2
+              ON b1.adrnr = b2.addrnumber AND b2.odq_changemode <>'D'
+            INNER JOIN cp_master_data.sap_mdg_s4_ingest.adrt b3
+              ON b2.addrnumber = b3.addrnumber AND b2.consnumber = b3.consnumber
+              AND b3.comm_type = 'INT' AND upper(b3.remark) LIKE '%ARIBA%'
+              AND b3.odq_changemode <>'D'
+            INNER JOIN cp_master_data.sap_mdg_s4_ingest.adrc b4
+              ON b1.adrnr = b4.addrnumber AND b4.odq_changemode <>'D'
+          )
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_supplier_procurement_ordering_method_association
+      config:
+        meta:
+          description: Duplicate check on supplier_id + effective_start_dtm + third_party_procurement_ordering_method_txt
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - effective_start_dtm
+        - third_party_procurement_ordering_method_txt
+  config:
+    meta:
+      domain: Supplier
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_cp.intelcorporate_supplier_procurement_ordering_method_association
+  columns:
+  - name: source_system_nm
+    description: Source system name (S4 MDG)
+    data_type: string
+  - name: supplier_id
+    description: Supplier identifier
+    data_type: integer
+    tests:
+    - not_null
+  - name: software_asset_id
+    description: Software asset identifier (Ariba asset ID)
+    data_type: string
+  - name: effective_start_dtm
+    description: Effective start datetime
+    data_type: timestamp
+  - name: effective_end_dtm
+    description: Effective end datetime
+    data_type: timestamp
+  - name: third_party_procurement_ordering_method_txt
+    description: Third-party procurement ordering method text (Ariba vendor ID or email)
+    data_type: string
+  - name: create_agent_id
+    description: Created by agent identifier
+    data_type: string
+  - name: create_dtm
+    description: Created datetime
+    data_type: timestamp
+  - name: change_agent_id
+    description: Changed by agent identifier
+    data_type: string
+  - name: change_dtm
+    description: Changed datetime
+    data_type: timestamp
