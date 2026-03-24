@@ -31,14 +31,18 @@ models:
       name: count_check_intelcorporate_supplier_electronic_address_detail
       # Stage SQL: supplier_electronic_address LEFT JOIN electronic_address_usage_location_association,
       # electronic_address_type, trusted_source, address_usage_type, address_location_type
-      # No WHERE clause — CP view is SELECT * FROM supplier_stage.supplier_electronic_address_detail
+      # Row count = rows in supplier_electronic_address (driving table; LEFT JOINs do not add rows)
       config:
         meta:
           description: Count check between source and target
           test_category: count_check
       arguments:
-        source_schema: cp_master_data.supplier_stage
-        source_table: supplier_electronic_address_detail
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count
+          FROM cp_master_data.supplier_stage.supplier_electronic_address sea
+          LEFT OUTER JOIN cp_master_data.supplier_stage.electronic_address_usage_location_association eaula
+            ON sea.electronic_address_id = eaula.electronic_address_id
+            AND sea.source_system_nm = eaula.source_system_nm
   - no_duplicates:
       name: duplicate_check_intelcorporate_supplier_electronic_address_detail
       # PK from stage: supplier_electronic_address PK is electronic_address_id,

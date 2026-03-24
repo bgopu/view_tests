@@ -27,16 +27,31 @@ models:
         - change_dtm
   - source_count_matches:
       name: count_check_intelcorporate_supplier_block_detail
-      # Stage SQL: supplier_business_block_association LEFT JOIN business_party_block_type, business_party_block_reason
-      # CP view: SELECT * EXCEPT (segregation_cd) FROM supplier_stage.supplier_block_detail
-      # Row count matches despite column exclusion
+      # Stage SQL: SELECT DISTINCT from supplier_business_block_association LEFT JOIN
+      # business_party_block_type, business_party_block_reason. DISTINCT is applied.
+      # CP view excludes segregation_cd (column only, row count unchanged).
       config:
         meta:
           description: Count check between source and target
           test_category: count_check
       arguments:
-        source_schema: cp_master_data.supplier_stage
-        source_table: supplier_block_detail
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT
+              sbba.source_system_nm,
+              sbba.supplier_id,
+              sbba.business_party_block_type_cd,
+              sbba.business_party_block_reason_cd,
+              sbba.company_cd,
+              sbba.purchase_organization_cd,
+              sbba.effective_start_dtm
+            FROM cp_master_data.supplier_stage.supplier_business_block_association sbba
+            LEFT OUTER JOIN cp_master_data.supplier_stage.business_party_block_type bpbt
+              ON sbba.business_party_block_type_cd = bpbt.business_party_block_type_cd
+            LEFT OUTER JOIN cp_master_data.supplier_stage.business_party_block_reason bpbr
+              ON sbba.business_party_block_type_cd = bpbr.business_party_block_type_cd
+              AND sbba.business_party_block_reason_cd = bpbr.business_party_block_reason_cd
+          )
   - no_duplicates:
       name: duplicate_check_intelcorporate_supplier_block_detail
       # PK from supplier_business_block_association: supplier_id + block_type_cd + effective_start_dtm

@@ -38,15 +38,19 @@ models:
   - source_count_matches:
       name: count_check_intelcorporate_supplier_physical_address_detail
       # Stage SQL: supplier_physical_address LEFT JOIN physical_address_usage_location_association,
-      # address_usage_type, address_location_type, location_cp country/subdivision, trusted_source
-      # No WHERE clause — CP view is SELECT * FROM supplier_stage.supplier_physical_address_detail
+      # address_usage_type, address_location_type, location_cp country/subdivision, trusted_source.
+      # Row count = rows in supplier_physical_address × usage/location join (LEFT JOINs may fan out via pAul).
       config:
         meta:
           description: Count check between source and target
           test_category: count_check
       arguments:
-        source_schema: cp_master_data.supplier_stage
-        source_table: supplier_physical_address_detail
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count
+          FROM cp_master_data.supplier_stage.supplier_physical_address sPa
+          LEFT OUTER JOIN cp_master_data.supplier_stage.physical_address_usage_location_association pAul
+            ON sPa.physical_address_id = pAul.physical_address_id
+            AND sPa.source_system_nm = pAul.source_system_nm
   - no_duplicates:
       name: duplicate_check_intelcorporate_supplier_physical_address_detail
       # PK: supplier can have multiple addresses; unique by supplier + effective period + usage/location
