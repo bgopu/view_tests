@@ -21,6 +21,8 @@ models:
     +materialized: view
     supplier:
       +schema: supplier_cp
+    supplier_ip:
+      +schema: supplier_ip
     location:
       +schema: location_cp
     customer:

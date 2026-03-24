@@ -1,0 +1,98 @@
+version: 2
+models:
+- name: intelproducts_supplier_business_organization_name
+  description: |
+    Intel Products Supplier Business Organization Name
+    Contains supplier name records by type (legal, trade, DBA, etc.) with
+    trusted source and name type decode. Stage view selects from supplier_name
+    base table with LEFT JOIN lookups to business_name_type, trusted_source,
+    and edw_supplier_history_ingest for legacy name type decode.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - effective_start_dtm
+        - effective_end_dtm
+        - supplier_nm
+        - trusted_source_cd
+        - business_name_type_nm
+        - trusted_source_nm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_supplier_business_organization_name
+      # Stage SQL: supplier_name (driving table) LEFT JOIN business_name_type,
+      # trusted_source, edw_supplier_history_ingest.supplier_ent_busns_nm_type (all lookup decodes).
+      # No DISTINCT, no WHERE — all JOINs are 1:1 lookups, no fan-out. Simple source_table applies.
+      # source_table = supplier_name (base ingest table, not the stage view)
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_schema: cp_master_data.supplier_stage
+        source_table: supplier_name
+  - no_duplicates:
+      name: duplicate_check_intelproducts_supplier_business_organization_name
+      # A supplier can have multiple name types over time
+      config:
+        meta:
+          description: Duplicate check on supplier_id + business_name_type_nm + effective_start_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - business_name_type_nm
+        - effective_start_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_ip.intelproducts_supplier_business_organization_name
+  columns:
+  - name: source_system_nm
+    description: Source system name
+    data_type: string
+  - name: supplier_id
+    description: Supplier identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: effective_start_dtm
+    description: Effective start datetime
+    data_type: timestamp
+  - name: effective_end_dtm
+    description: Effective end datetime
+    data_type: timestamp
+  - name: supplier_nm
+    description: Supplier name
+    data_type: string
+  - name: trusted_source_cd
+    description: Trusted source code
+    data_type: string
+  - name: business_name_type_nm
+    description: Business name type name (e.g. Legal, Trade, Factory Grouping)
+    data_type: string
+  - name: trusted_source_nm
+    description: Trusted source name
+    data_type: string
+  - name: create_agent_id
+    description: Created by agent identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: create_dtm
+    description: Created datetime
+    data_type: timestamp
+  - name: change_agent_id
+    description: Changed by agent identifier
+    data_type: string
+  - name: change_dtm
+    description: Changed datetime
+    data_type: timestamp
