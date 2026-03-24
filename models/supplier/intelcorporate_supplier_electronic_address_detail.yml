@@ -1,0 +1,114 @@
+version: 2
+models:
+- name: intelcorporate_supplier_electronic_address_detail
+  description: |
+    Intel Corporate Supplier Electronic Address Detail
+    Contains supplier electronic address information enriched with address usage,
+    location type, and trusted source details. Stage view joins supplier_electronic_address
+    with electronic_address_usage_location_association, electronic_address_type,
+    trusted_source, address_usage_type, and address_location_type.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - business_party_id
+        - electronic_address_type_nm
+        - effective_start_dtm
+        - effective_end_dtm
+        - electronic_address_txt
+        - trusted_source_nm
+        - address_usage_type_nm
+        - address_location_type_nm
+        - address_usage_location_effective_start_dtm
+        - address_usage_location_effective_end_dtm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelcorporate_supplier_electronic_address_detail
+      # Stage SQL: supplier_electronic_address LEFT JOIN electronic_address_usage_location_association,
+      # electronic_address_type, trusted_source, address_usage_type, address_location_type
+      # No WHERE clause — CP view is SELECT * FROM supplier_stage.supplier_electronic_address_detail
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_schema: cp_master_data.supplier_stage
+        source_table: supplier_electronic_address_detail
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_supplier_electronic_address_detail
+      # PK from stage: supplier_electronic_address PK is electronic_address_id,
+      # expanded by usage/location join. Natural key in CP view: supplier_id + type + effective_start_dtm
+      config:
+        meta:
+          description: Duplicate check on supplier_id + electronic_address_type_nm + effective_start_dtm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+        - electronic_address_type_nm
+        - effective_start_dtm
+  config:
+    meta:
+      domain: Supplier
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_cp.intelcorporate_supplier_electronic_address_detail
+  columns:
+  - name: source_system_nm
+    description: Source system name
+    data_type: string
+  - name: supplier_id
+    description: Supplier identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: business_party_id
+    description: Business party identifier (= supplier_id)
+    data_type: string
+  - name: electronic_address_type_nm
+    description: Electronic address type name
+    data_type: string
+  - name: effective_start_dtm
+    description: Effective start datetime
+    data_type: timestamp
+  - name: effective_end_dtm
+    description: Effective end datetime
+    data_type: timestamp
+  - name: electronic_address_txt
+    description: Electronic address text (email/URL/phone)
+    data_type: string
+  - name: trusted_source_nm
+    description: Trusted source name
+    data_type: string
+  - name: address_usage_type_nm
+    description: Address usage type name
+    data_type: string
+  - name: address_location_type_nm
+    description: Address location type name
+    data_type: string
+  - name: address_usage_location_effective_start_dtm
+    description: Address usage location effective start datetime
+    data_type: timestamp
+  - name: address_usage_location_effective_end_dtm
+    description: Address usage location effective end datetime
+    data_type: timestamp
+  - name: create_agent_id
+    description: Created by agent identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: create_dtm
+    description: Created datetime
+    data_type: timestamp
+  - name: change_agent_id
+    description: Changed by agent identifier
+    data_type: string
+  - name: change_dtm
+    description: Changed datetime
+    data_type: timestamp

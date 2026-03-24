@@ -1,0 +1,76 @@
+version: 2
+models:
+- name: intelcorporate_supplier_integrated_hierarchy
+  description: |
+    Intel Corporate Supplier Integrated Hierarchy
+    Contains supplier positions in the Enterprise Business Hierarchy with resolved
+    trade/legal names. Stage SQL uses CTE: supplier_name (filtered to LEGAL/TRADE,
+    effective_end_dtm > current) + supplier_hierarchy (filtered to 'Enterprise Business Hierarchy').
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - supplier_id
+        - supplier_trade_primary_legal_secondary_nm
+        - supplier_legal_primary_trade_secondary_nm
+        - parent_supplier_id
+        - parent_supplier_nm
+        - global_ultimate_supplier_id
+        - global_supplier_nm
+  - source_count_matches:
+      name: count_check_intelcorporate_supplier_integrated_hierarchy
+      # Stage SQL: CTE on supplier_name (effective_end_dtm > now, type IN TRADE/LEGAL)
+      # + supplier_hierarchy WHERE supplier_hierarchy_type_nm = 'Enterprise Business Hierarchy'
+      # CP view is SELECT * FROM supplier_stage.supplier_integrated_hierarchy
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_schema: cp_master_data.supplier_stage
+        source_table: supplier_integrated_hierarchy
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_supplier_integrated_hierarchy
+      # One row per child supplier in Enterprise Business Hierarchy
+      config:
+        meta:
+          description: Duplicate check on supplier_id
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - supplier_id
+  config:
+    meta:
+      domain: Supplier
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.supplier_cp.intelcorporate_supplier_integrated_hierarchy
+  columns:
+  - name: source_system_nm
+    description: Source system name
+    data_type: string
+  - name: supplier_id
+    description: Supplier (child) identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: supplier_trade_primary_legal_secondary_nm
+    description: Supplier name — trade primary, legal secondary
+    data_type: string
+  - name: supplier_legal_primary_trade_secondary_nm
+    description: Supplier name — legal primary, trade secondary
+    data_type: string
+  - name: parent_supplier_id
+    description: Parent supplier identifier
+    data_type: string
+  - name: parent_supplier_nm
+    description: Parent supplier name (legal primary, trade secondary)
+    data_type: string
+  - name: global_ultimate_supplier_id
+    description: Global ultimate supplier identifier
+    data_type: string
+  - name: global_supplier_nm
+    description: Global ultimate supplier name (legal primary, trade secondary)
+    data_type: string
