@@ -256,7 +256,15 @@ while IFS= read -r line; do
     esac
 
     DISPLAY_VIEW="${ERR_VIEW_NAME:-$TEST_NAME}"
-    printf '%s\x01%s\n' "~${ERR_VIEW_NAME:-_error}" "<tr style='background: __BGCOLOR__;'><td style='padding:10px;border:1px solid #ddd;text-align:center;'><b>__ROWNUM__</b></td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;font-family:monospace;'>$DISPLAY_VIEW</td><td style='padding:10px;border:1px solid #ddd;text-align:center;'><span style='background:#dc3545;color:white;padding:4px 8px;border-radius:4px;font-size:10px;white-space:nowrap;'>$ERROR_TYPE</span></td><td style='padding:10px;border:1px solid #ddd;font-size:12px;'>$ERROR_MSG</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;white-space:nowrap;'>$ERR_ASSIGNEE</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;'>$SOLUTION</td></tr>" >> "$TMP_UNSORTED"
+    if   [[ "$TEST_NAME" == count_check_* ]];             then ERR_TEST_DISPLAY="Source count check"
+    elif [[ "$TEST_NAME" == expect_columns_to_exist_* ]]; then ERR_TEST_DISPLAY="Column list check"
+    elif [[ "$TEST_NAME" == not_null_* ]];                then ERR_TEST_DISPLAY="Not null check"
+    elif [[ "$TEST_NAME" == unique_* ]];                  then ERR_TEST_DISPLAY="Unique check"
+    elif [[ "$TEST_NAME" == relationships_* ]];           then ERR_TEST_DISPLAY="Referential integrity"
+    elif [[ "$TEST_NAME" == accepted_values_* ]];         then ERR_TEST_DISPLAY="Accepted values check"
+    else                                                       ERR_TEST_DISPLAY="Schema / DB error"
+    fi
+    printf '%s\x01%s\n' "~${ERR_VIEW_NAME:-_error}" "<tr style='background: __BGCOLOR__;'><td style='padding:10px;border:1px solid #ddd;text-align:center;'><b>__ROWNUM__</b></td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;font-family:monospace;'>$DISPLAY_VIEW</td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;'>$ERR_TEST_DISPLAY</td><td style='padding:10px;border:1px solid #ddd;text-align:center;'><span style='background:#dc3545;color:white;padding:4px 8px;border-radius:4px;font-size:10px;white-space:nowrap;'>$ERROR_TYPE</span></td><td style='padding:10px;border:1px solid #ddd;font-size:12px;'>$ERROR_MSG</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;white-space:nowrap;'>$ERR_ASSIGNEE</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;'>$SOLUTION</td></tr>" >> "$TMP_UNSORTED"
 done < <(grep " ERROR " "$LOG_FILE" | grep -v "Completed with")
 
 # Sort all rows by view name and re-number with alternating row colours
