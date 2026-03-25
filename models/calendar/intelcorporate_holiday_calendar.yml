@@ -55,3 +55,4 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.calendar_cp.intelcorporate_holiday_calendar
+      assignee: Preethi / Purna

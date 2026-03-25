@@ -62,3 +62,4 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.calendar_ip.intelproducts_factory_calendar
+      assignee: Preethi / Purna

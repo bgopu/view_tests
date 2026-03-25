@@ -47,3 +47,4 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.calendar_if.intelfoundry_finance_calendar_day_work_week
+      assignee: Preethi / Purna
