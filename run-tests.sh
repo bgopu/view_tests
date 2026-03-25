@@ -182,16 +182,16 @@ PYEOF
     # Derive domain from view name to look up assignee
     ROW_DOMAIN=$(find models -name "${VIEW_NAME}.sql" 2>/dev/null | head -1 | awk -F'/' '{print $(NF-1)}')
     case "${ROW_DOMAIN,,}" in
-        customer)  ASSIGNEE="Purna / Kavya" ;;
-        supplier)  ASSIGNEE="Kavya / Purna" ;;
-        calendar)  ASSIGNEE="Preethi / Purna" ;;
-        location)  ASSIGNEE="Preethi / Purna" ;;
-        reference) ASSIGNEE="Preethi / Purna" ;;
-        item)      ASSIGNEE="Yah Ching / Sheow Liang" ;;
-        worker)    ASSIGNEE="Hadi" ;;
-        finance)   ASSIGNEE="Bharathi / Bee Lee" ;;
-        commodity) ASSIGNEE="Preethi / Purna" ;;
-        *)         ASSIGNEE="" ;;
+        customer*)  ASSIGNEE="Purna / Kavya" ;;
+        supplier*)  ASSIGNEE="Kavya / Purna" ;;
+        calendar)   ASSIGNEE="Preethi / Purna" ;;
+        location)   ASSIGNEE="Preethi / Purna" ;;
+        reference)  ASSIGNEE="Preethi / Purna" ;;
+        item)       ASSIGNEE="Yah Ching / Sheow Liang" ;;
+        worker)     ASSIGNEE="Hadi" ;;
+        finance)    ASSIGNEE="Bharathi / Bee Lee" ;;
+        commodity)  ASSIGNEE="Preethi / Purna" ;;
+        *)          ASSIGNEE="" ;;
     esac
 
     printf '%s\x01%s\n' "${VIEW_NAME:-_unknown}" "<tr style='background: __BGCOLOR__;'><td style='padding:10px;border:1px solid #ddd;text-align:center;'><b>__ROWNUM__</b></td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;font-family:monospace;'>$VIEW_NAME</td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;'>$DISPLAY_TEST_NAME</td><td style='padding:10px;border:1px solid #ddd;text-align:center;'><span style='background:#ffc107;color:#000;padding:4px 8px;border-radius:4px;font-size:10px;white-space:nowrap;'>$ERROR_TYPE</span></td><td style='padding:10px;border:1px solid #ddd;font-size:11px;font-family:Segoe UI,sans-serif;'>$ERROR_MSG</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;white-space:nowrap;'>$ASSIGNEE</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;'>$SOLUTION</td></tr>" >> "$TMP_UNSORTED"
@@ -203,6 +203,13 @@ done < <(grep " FAIL [0-9]* " "$LOG_FILE")
 while IFS= read -r line; do
     TEST_NAME=$(echo "$line" | sed 's/.*ERROR \(.*\) \[.*/\1/' | sed 's/^[[:space:]]*//' | sed 's/[[:space:]]*$//')
 
+    # Resolve clean model name from TEST_NAME using longest-first matching
+    ERR_VIEW_NAME=""
+    _MODELS_BY_LEN_ERR=$(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||' | awk '{print length, $0}' | sort -rn | awk '{print $2}')
+    for _model in $_MODELS_BY_LEN_ERR; do
+        if [[ "$TEST_NAME" == *"${_model}"* ]]; then ERR_VIEW_NAME="$_model"; break; fi
+    done
+
     ERROR_TYPE="Unknown"
     ERROR_MSG="Check log for details"
     SOLUTION="Review test configuration"
@@ -212,9 +219,10 @@ while IFS= read -r line; do
         ERROR_MSG="dbt package not installed (dbt_expectations or dbt_utils)"
         SOLUTION="<code>dbt deps</code>"
     elif grep -B2 -A10 "$TEST_NAME" "$LOG_FILE" | grep -q "TABLE_OR_VIEW_NOT_FOUND"; then
-        VIEW_NAME=$(grep -B2 -A10 "$TEST_NAME" "$LOG_FILE" | grep -oP 'TABLE_OR_VIEW_NOT_FOUND.*`\K[^`]+' | head -1)
+        MISSING_PATH=$(grep -B2 -A10 "$TEST_NAME" "$LOG_FILE" | grep -oP 'TABLE_OR_VIEW_NOT_FOUND.*`\K[^`]+' | head -1)
+        MISSING_VIEW=$(echo "$MISSING_PATH" | awk -F'.' '{print $NF}')
         ERROR_TYPE="View Not Found"
-        ERROR_MSG="View <code style='background:#e9ecef;padding:2px 4px;'>$VIEW_NAME</code> does not exist in database"
+        ERROR_MSG="View <code style='background:#e9ecef;padding:2px 4px;'>$MISSING_VIEW</code> does not exist in database"
         SOLUTION="<code>dbt run --target $TARGET</code>"
     elif grep -B2 -A10 "$TEST_NAME" "$LOG_FILE" | grep -q "UNRESOLVED_COLUMN"; then
         ERROR_TYPE="Column Not Found"
@@ -232,7 +240,23 @@ while IFS= read -r line; do
         SOLUTION="<code>dbt debug --target $TARGET</code>"
     fi
 
-    printf '%s\x01%s\n' "~${TEST_NAME:-_error}" "<tr style='background: __BGCOLOR__;'><td style='padding:10px;border:1px solid #ddd;text-align:center;'><b>__ROWNUM__</b></td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;'>$TEST_NAME</td><td style='padding:10px;border:1px solid #ddd;text-align:center;'><span style='background:#dc3545;color:white;padding:4px 8px;border-radius:4px;font-size:10px;white-space:nowrap;'>$ERROR_TYPE</span></td><td style='padding:10px;border:1px solid #ddd;font-size:12px;'>$ERROR_MSG</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;white-space:nowrap;'>Purna</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;'>$SOLUTION</td></tr>" >> "$TMP_UNSORTED"
+    # Derive domain from resolved model name for assignee lookup
+    ERR_ROW_DOMAIN=$(find models -name "${ERR_VIEW_NAME}.sql" 2>/dev/null | head -1 | awk -F'/' '{print $(NF-1)}')
+    case "${ERR_ROW_DOMAIN,,}" in
+        customer*)  ERR_ASSIGNEE="Purna / Kavya" ;;
+        supplier*)  ERR_ASSIGNEE="Kavya / Purna" ;;
+        calendar)   ERR_ASSIGNEE="Preethi / Purna" ;;
+        location)   ERR_ASSIGNEE="Preethi / Purna" ;;
+        reference)  ERR_ASSIGNEE="Preethi / Purna" ;;
+        item)       ERR_ASSIGNEE="Yah Ching / Sheow Liang" ;;
+        worker)     ERR_ASSIGNEE="Hadi" ;;
+        finance)    ERR_ASSIGNEE="Bharathi / Bee Lee" ;;
+        commodity)  ERR_ASSIGNEE="Preethi / Purna" ;;
+        *)          ERR_ASSIGNEE="Purna" ;;
+    esac
+
+    DISPLAY_VIEW="${ERR_VIEW_NAME:-$TEST_NAME}"
+    printf '%s\x01%s\n' "~${ERR_VIEW_NAME:-_error}" "<tr style='background: __BGCOLOR__;'><td style='padding:10px;border:1px solid #ddd;text-align:center;'><b>__ROWNUM__</b></td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;font-family:monospace;'>$DISPLAY_VIEW</td><td style='padding:10px;border:1px solid #ddd;text-align:center;'><span style='background:#dc3545;color:white;padding:4px 8px;border-radius:4px;font-size:10px;white-space:nowrap;'>$ERROR_TYPE</span></td><td style='padding:10px;border:1px solid #ddd;font-size:12px;'>$ERROR_MSG</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;white-space:nowrap;'>$ERR_ASSIGNEE</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;'>$SOLUTION</td></tr>" >> "$TMP_UNSORTED"
 done < <(grep " ERROR " "$LOG_FILE" | grep -v "Completed with")
 
 # Sort all rows by view name and re-number with alternating row colours
