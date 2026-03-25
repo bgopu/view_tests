@@ -5,12 +5,19 @@ EMAIL="brindha.gopu@intel.com"
 TARGET="${1:-adb_cp_dev1}"
 TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
 mkdir -p logs
-LOG_FILE="logs/dbt-test-results-${TARGET}-$(date +%Y%m%d-%H%M%S).txt"
 TEMPLATE_FILE="report-template.html"
 
-echo "Running dbt tests..."
-dbt test --target $TARGET > $LOG_FILE 2>&1
-STATUS=$?
+# Optional second arg: use existing log file, skip dbt run
+if [ -n "$2" ] && [ -f "$2" ]; then
+    LOG_FILE="$2"
+    echo "Using existing log file: $LOG_FILE"
+    STATUS=0
+else
+    LOG_FILE="logs/dbt-test-results-${TARGET}-$(date +%Y%m%d-%H%M%S).txt"
+    echo "Running dbt tests..."
+    dbt test --target $TARGET > $LOG_FILE 2>&1
+    STATUS=$?
+fi
 
 # Keep only the last 7 log files for this target
 ls -1t logs/dbt-test-results-${TARGET}-*.txt 2>/dev/null | tail -n +8 | xargs -r rm -f
@@ -201,7 +208,7 @@ done < <(grep " FAIL [0-9]* " "$LOG_FILE")
 
 # Parse ERROR lines (compilation/database errors)
 while IFS= read -r line; do
-    TEST_NAME=$(echo "$line" | sed 's/.*ERROR \(.*\) \[.*/\1/' | sed 's/^[[:space:]]*//' | sed 's/[[:space:]]*$//')
+    TEST_NAME=$(echo "$line" | sed 's/.*ERROR \(.*\) \[.*/\1/' | sed 's/^[[:space:]]*//' | sed 's/[[:space:].]*$//')
 
     # Resolve clean model name from TEST_NAME using longest-first matching
     ERR_VIEW_NAME=""
