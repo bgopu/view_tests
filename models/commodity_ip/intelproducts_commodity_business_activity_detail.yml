@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelproducts_commodity_business_activity_detail
+  description: Intel Products Commodity Business Activity Detail view.
+  config:
+    meta:
+      domain: Commodity
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.commodity_ip.intelproducts_commodity_business_activity_detail

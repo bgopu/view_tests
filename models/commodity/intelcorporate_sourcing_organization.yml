@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelcorporate_sourcing_organization
+  description: Intel Corporate Sourcing Organization view.
+  config:
+    meta:
+      domain: Commodity
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.commodity_cp.intelcorporate_sourcing_organization

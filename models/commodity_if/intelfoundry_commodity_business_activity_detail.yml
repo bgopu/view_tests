@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelfoundry_commodity_business_activity_detail
+  description: Intel Foundry Commodity Business Activity Detail view.
+  config:
+    meta:
+      domain: Commodity
+      zone: IF
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.commodity_if.intelfoundry_commodity_business_activity_detail

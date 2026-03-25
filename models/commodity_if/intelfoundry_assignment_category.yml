@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelfoundry_assignment_category
+  description: Intel Foundry Assignment Category view.
+  config:
+    meta:
+      domain: Commodity
+      zone: IF
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.commodity_if.intelfoundry_assignment_category

@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelproducts_spends_category_details
+  description: Intel Products Spends Category Details view.
+  config:
+    meta:
+      domain: Commodity
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.commodity_ip.intelproducts_spends_category_details

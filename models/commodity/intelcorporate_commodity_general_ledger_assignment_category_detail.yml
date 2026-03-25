@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelcorporate_commodity_general_ledger_assignment_category_detail
+  description: Intel Corporate Commodity General Ledger Assignment Category Detail view.
+  config:
+    meta:
+      domain: Commodity
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.commodity_cp.intelcorporate_commodity_general_ledger_assignment_category_detail

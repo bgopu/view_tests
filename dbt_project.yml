@@ -39,6 +39,12 @@ models:
       +schema: calendar_if
     calendar_ip:
       +schema: calendar_ip
+    commodity:
+      +schema: commodity_cp
+    commodity_if:
+      +schema: commodity_if
+    commodity_ip:
+      +schema: commodity_ip
     item:
       +schema: item_cp
 

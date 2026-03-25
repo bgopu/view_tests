@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelproducts_high_level_supply_chain_organization
+  description: Intel Products High Level Supply Chain Organization view.
+  config:
+    meta:
+      domain: Commodity
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.commodity_ip.intelproducts_high_level_supply_chain_organization

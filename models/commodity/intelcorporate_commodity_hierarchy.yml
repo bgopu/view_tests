@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelcorporate_commodity_hierarchy
+  description: Intel Corporate Commodity Hierarchy view.
+  config:
+    meta:
+      domain: Commodity
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.commodity_cp.intelcorporate_commodity_hierarchy
