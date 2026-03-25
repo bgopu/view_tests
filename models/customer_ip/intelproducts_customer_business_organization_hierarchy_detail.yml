@@ -1,0 +1,86 @@
+version: 2
+models:
+- name: intelproducts_customer_business_organization_hierarchy_detail
+  description: 'Intel Products Customer Business Organization Hierarchy Detail
+
+    Contains business organization hierarchy relationships for IP zone customers
+    from Reltio. Maps parent-child organization relationships with hierarchy type,
+    classification code, and effective date ranges.
+
+    '
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - business_hierarchy_type_cd
+        - business_hierarchy_type_nm
+        - child_business_organization_party_id
+        - parent_business_organization_party_id
+        - hierarchy_relationship_classification_cd
+        - hierarchy_relationship_classification_nm
+        - effective_start_dtm
+        - effective_end_dtm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_customer_business_organization_hierarchy_detail
+      # Stage SQL: customer_base.customer_business_organization_hierarchy_detail (Reltio composite).
+      # Source: reltio_ingest_base.AggregateParent hierarchy relationships.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT ChildBusinessPartyId, ParentBusinessPartyId, BusinessHierarchyTypeCd
+            FROM cp_master_data.reltio_ingest_base.AggregateParent
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_customer_business_organization_hierarchy_detail
+      arguments:
+        column_list:
+        - child_business_organization_party_id
+        - parent_business_organization_party_id
+        - business_hierarchy_type_cd
+      config:
+        meta:
+          description: 'Duplicate check: child + parent + hierarchy_type must be unique'
+          test_category: duplicate_check
+  columns:
+  - name: business_hierarchy_type_cd
+    description: Business hierarchy type code
+    data_type: string
+    tests:
+    - not_null
+  - name: child_business_organization_party_id
+    description: Child organization party identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: parent_business_organization_party_id
+    description: Parent organization party identifier
+    data_type: string
+  - name: hierarchy_relationship_classification_cd
+    description: Hierarchy relationship classification code
+    data_type: string
+  - name: effective_start_dtm
+    description: Effective start datetime
+    data_type: timestamp
+  - name: effective_end_dtm
+    description: Effective end datetime
+    data_type: timestamp
+  - name: create_agent_id
+    description: User who created the record
+    data_type: string
+  - name: create_dtm
+    description: Record creation timestamp
+    data_type: timestamp
+  - name: change_agent_id
+    description: User who last modified the record
+    data_type: string
+  - name: change_dtm
+    description: Record last modification timestamp
+    data_type: timestamp

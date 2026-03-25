@@ -1,0 +1,85 @@
+version: 2
+models:
+- name: intelproducts_customer_revenue_hierarchy
+  description: 'Intel Products Customer Revenue Hierarchy
+
+    Contains the revenue reporting hierarchy for IP zone customers sourced from
+    Profisee, mapping customers to revenue hierarchy levels (subdivision, division,
+    code, all customers), segment, hosted region, and tier.
+
+    '
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - direct_customer_profile_id
+        - revenue_hierarchy_level1_txt
+        - revenue_hierarchy_level2_customer_code_nm
+        - revenue_hierarchy_level3_customer_division_cd
+        - revenue_hierarchy_level4_customer_subdivision_cd
+        - hosted_region_cd
+        - customer_segment_nm
+        - customer_tier_cd
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_customer_revenue_hierarchy
+      # Stage SQL: Profisee ingest vSDRA_IP_Customer_Hierarchy provides IP revenue hierarchy.
+      # One row per partyid (customer ID) in Profisee.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT partyid
+            FROM cp_enterprise_general.profisee_ingest.vSDRA_IP_Customer_Hierarchy
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_customer_revenue_hierarchy
+      arguments:
+        column_list:
+        - direct_customer_profile_id
+      config:
+        meta:
+          description: 'Duplicate check: direct_customer_profile_id must be unique'
+          test_category: duplicate_check
+  columns:
+  - name: direct_customer_profile_id
+    description: Direct customer profile identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: revenue_hierarchy_level1_txt
+    description: Revenue hierarchy level 1 - all customers group
+    data_type: string
+  - name: revenue_hierarchy_level2_customer_code_nm
+    description: Revenue hierarchy level 2 - customer code
+    data_type: string
+  - name: revenue_hierarchy_level3_customer_division_cd
+    description: Revenue hierarchy level 3 - customer division code
+    data_type: string
+  - name: revenue_hierarchy_level4_customer_subdivision_cd
+    description: Revenue hierarchy level 4 - customer subdivision code
+    data_type: string
+  - name: hosted_region_cd
+    description: Hosted region code
+    data_type: string
+  - name: customer_tier_cd
+    description: Customer tier code
+    data_type: string
+  - name: create_agent_id
+    description: User who created the record
+    data_type: string
+  - name: create_dtm
+    description: Record creation timestamp
+    data_type: timestamp
+  - name: change_agent_id
+    description: User who last modified the record
+    data_type: string
+  - name: change_dtm
+    description: Record last modification timestamp
+    data_type: timestamp

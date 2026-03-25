@@ -1,0 +1,61 @@
+version: 2
+models:
+- name: intelproducts_revenue_hierarchy_customer_subdivision
+  description: 'Intel Products Revenue Hierarchy Customer Subdivision
+
+    Contains the customer subdivision dimension of the revenue hierarchy for IP
+    zone customers from Reltio. Represents the level-4 grouping node linking
+    customers to their subdivision aggregation within the revenue hierarchy.
+
+    '
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - entity_id
+        - customer_aggregation_entity_id
+        - customer_aggregation_type_cd
+        - business_party_id
+        - country_cd
+  - source_count_matches:
+      name: count_check_intelproducts_revenue_hierarchy_customer_subdivision
+      # Stage SQL: reltio_ingest.customer_aggregation (FROM reltio_ingest_base.customeraggregation)
+      # filtered to subdivision-level aggregation type.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT EntityId, CustomerAggregationTypeCd
+            FROM cp_master_data.reltio_ingest_base.customeraggregation
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_revenue_hierarchy_customer_subdivision
+      arguments:
+        column_list:
+        - entity_id
+        - customer_aggregation_type_cd
+      config:
+        meta:
+          description: 'Duplicate check: entity_id + aggregation_type must be unique'
+          test_category: duplicate_check
+  columns:
+  - name: entity_id
+    description: Reltio entity identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: customer_aggregation_entity_id
+    description: Customer aggregation entity identifier
+    data_type: string
+  - name: customer_aggregation_type_cd
+    description: Customer aggregation type code
+    data_type: string
+  - name: business_party_id
+    description: Business party identifier
+    data_type: string
+  - name: country_cd
+    description: Country code
+    data_type: string

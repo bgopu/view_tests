@@ -29,6 +29,10 @@ models:
       +schema: location_cp
     customer:
       +schema: customer_cp
+    customer_if:
+      +schema: customer_if
+    customer_ip:
+      +schema: customer_ip
     item:
       +schema: item_cp
 

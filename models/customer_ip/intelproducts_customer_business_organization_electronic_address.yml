@@ -1,0 +1,83 @@
+version: 2
+models:
+- name: intelproducts_customer_business_organization_electronic_address
+  description: 'Intel Products Customer Business Organization Electronic Address
+
+    Contains electronic address records (email, URL, phone) for IP zone customer
+    business organizations from Reltio. Links electronic addresses to organizations
+    with golden address indicator and effective date ranges.
+
+    '
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - customer_electronic_address_id
+        - electronic_address_type_cd
+        - business_organization_party_id
+        - direct_customer_profile_id
+        - intel_ultimate_id
+        - prime_customer_id
+        - electronic_address_txt
+        - effective_start_dtm
+        - golden_electronic_address_ind
+        - effective_end_dtm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_customer_business_organization_electronic_address
+      # Stage SQL: customer_base.customer_electronic_address (Reltio curated layer).
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT customer_electronic_address_id
+            FROM cp_master_data.customer_base.customer_electronic_address
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_customer_business_organization_electronic_address
+      arguments:
+        column_list:
+        - customer_electronic_address_id
+      config:
+        meta:
+          description: 'Duplicate check: customer_electronic_address_id must be unique'
+          test_category: duplicate_check
+  columns:
+  - name: customer_electronic_address_id
+    description: Customer electronic address identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: electronic_address_type_cd
+    description: Electronic address type code (email, URL, phone)
+    data_type: string
+  - name: business_organization_party_id
+    description: Business organization party identifier
+    data_type: string
+  - name: direct_customer_profile_id
+    description: Direct customer profile identifier
+    data_type: string
+  - name: electronic_address_txt
+    description: Electronic address value
+    data_type: string
+  - name: golden_electronic_address_ind
+    description: Golden electronic address indicator
+    data_type: string
+  - name: create_agent_id
+    description: User who created the record
+    data_type: string
+  - name: create_dtm
+    description: Record creation timestamp
+    data_type: timestamp
+  - name: change_agent_id
+    description: User who last modified the record
+    data_type: string
+  - name: change_dtm
+    description: Record last modification timestamp
+    data_type: timestamp

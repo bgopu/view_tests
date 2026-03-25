@@ -1,0 +1,75 @@
+version: 2
+models:
+- name: intelproducts_direct_customer_duns_detail
+  description: 'Intel Products Direct Customer DUNS Detail
+
+    Contains DUNS (Dun and Bradstreet) number assignments for IP zone direct customers.
+    Sourced from SAP BUT0ID for business partner external identifiers where type
+    indicates DUNS-related identifier codes.
+
+    '
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - direct_customer_profile_id
+        - duns_type_cd
+        - duns_nbr
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_direct_customer_duns_detail
+      # Stage SQL: sap_mdg_s4_ingest.BUT0ID WHERE type IN ('BUP001','BUP010','BUP011')
+      # AND odq_changemode <> 'D'. DUNS numbers for IP customers.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT partner, type
+            FROM cp_master_data.sap_mdg_s4_ingest.BUT0ID
+            WHERE type IN ('BUP001','BUP010','BUP011')
+              AND odq_changemode <> 'D'
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_direct_customer_duns_detail
+      arguments:
+        column_list:
+        - direct_customer_profile_id
+        - duns_type_cd
+      config:
+        meta:
+          description: 'Duplicate check: direct_customer_profile_id + duns_type_cd must be unique'
+          test_category: duplicate_check
+  columns:
+  - name: source_system_nm
+    description: Source system name
+    data_type: string
+  - name: direct_customer_profile_id
+    description: Direct customer profile identifier (business partner number)
+    data_type: string
+    tests:
+    - not_null
+  - name: duns_type_cd
+    description: DUNS identifier type code (BUP001=DUNS, BUP010=DUNS4, BUP011=US DUNS)
+    data_type: string
+  - name: duns_nbr
+    description: DUNS number value
+    data_type: string
+  - name: create_agent_id
+    description: User who created the record
+    data_type: string
+  - name: create_dtm
+    description: Record creation timestamp
+    data_type: timestamp
+  - name: change_agent_id
+    description: User who last modified the record
+    data_type: string
+  - name: change_dtm
+    description: Record last modification timestamp
+    data_type: timestamp

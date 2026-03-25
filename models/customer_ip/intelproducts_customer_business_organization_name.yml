@@ -1,0 +1,81 @@
+version: 2
+models:
+- name: intelproducts_customer_business_organization_name
+  description: 'Intel Products Customer Business Organization Name
+
+    Contains business organization name records for IP zone customers from Reltio,
+    supporting multiple name types, languages, and sequence numbers per organization.
+
+    '
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - business_organization_party_id
+        - business_name_type_cd
+        - language_cd
+        - business_name_sequence_nbr
+        - effective_start_dtm
+        - business_organization_nm
+        - non_latin_data_ind
+        - effective_end_dtm
+        - customer_golden_name_ind
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelproducts_customer_business_organization_name
+      # Stage SQL: customer_base.customer_business_organization_name (Reltio curated).
+      # Source: reltio_ingest_base.businessorganizationname.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT BusinessPartyId, BusinessNameTypeCd, LanguageCode
+            FROM cp_master_data.reltio_ingest_base.businessorganizationname
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_customer_business_organization_name
+      arguments:
+        column_list:
+        - business_organization_party_id
+        - business_name_type_cd
+        - language_cd
+      config:
+        meta:
+          description: 'Duplicate check: party_id + name_type + language must be unique'
+          test_category: duplicate_check
+  columns:
+  - name: business_organization_party_id
+    description: Business organization party identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: business_name_type_cd
+    description: Business name type code
+    data_type: string
+  - name: language_cd
+    description: Language code
+    data_type: string
+  - name: business_organization_nm
+    description: Business organization name
+    data_type: string
+  - name: customer_golden_name_ind
+    description: Golden name indicator
+    data_type: string
+  - name: create_agent_id
+    description: User who created the record
+    data_type: string
+  - name: create_dtm
+    description: Record creation timestamp
+    data_type: timestamp
+  - name: change_agent_id
+    description: User who last modified the record
+    data_type: string
+  - name: change_dtm
+    description: Record last modification timestamp
+    data_type: timestamp

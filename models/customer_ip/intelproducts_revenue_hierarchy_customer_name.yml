@@ -1,0 +1,62 @@
+version: 2
+models:
+- name: intelproducts_revenue_hierarchy_customer_name
+  description: 'Intel Products Revenue Hierarchy Customer Name
+
+    Contains business organization name records for IP zone revenue hierarchy
+    customers from Reltio. Provides the naming dimension of the revenue hierarchy,
+    supporting multiple name types and languages per hierarchy node.
+
+    '
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - business_party_id
+        - business_name_type_cd
+        - language_cd
+        - business_organization_nm
+        - business_organization_name_entity_id
+        - entity_id
+  - source_count_matches:
+      name: count_check_intelproducts_revenue_hierarchy_customer_name
+      # Stage SQL: reltio_ingest.business_organization_name (FROM reltio_ingest_base.businessorganizationname).
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT BusinessPartyId, BusinessNameTypeCd, LanguageCode
+            FROM cp_master_data.reltio_ingest_base.businessorganizationname
+          )
+  - no_duplicates:
+      name: duplicate_check_intelproducts_revenue_hierarchy_customer_name
+      arguments:
+        column_list:
+        - business_party_id
+        - business_name_type_cd
+        - language_cd
+      config:
+        meta:
+          description: 'Duplicate check: business_party_id + name_type + language must be unique'
+          test_category: duplicate_check
+  columns:
+  - name: business_party_id
+    description: Business party identifier
+    data_type: string
+    tests:
+    - not_null
+  - name: business_name_type_cd
+    description: Business name type code
+    data_type: string
+  - name: language_cd
+    description: Language code
+    data_type: string
+  - name: business_organization_nm
+    description: Business organization name
+    data_type: string
+  - name: entity_id
+    description: Reltio entity identifier
+    data_type: string
