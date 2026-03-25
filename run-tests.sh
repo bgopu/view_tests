@@ -8,8 +8,10 @@ mkdir -p logs
 TEMPLATE_FILE="report-template.html"
 
 # Optional second arg: use existing log file, skip dbt run
+PARSE_ONLY=false
 if [ -n "$2" ] && [ -f "$2" ]; then
     LOG_FILE="$2"
+    PARSE_ONLY=true
     echo "Using existing log file: $LOG_FILE"
     STATUS=0
 else
@@ -131,7 +133,7 @@ while IFS= read -r line; do
 
     # For count_check failures: run compiled SQL via Databricks to get actual Expected/Got counts
     COUNT_DETAIL=""
-    if [[ ("$TEST_NAME" == count_check_* || "$TEST_NAME" == *"source_count_matches"*) && -n "$COMPILED_FILE" && -f "$COMPILED_FILE" ]]; then
+    if [[ "$PARSE_ONLY" = "false" && ("$TEST_NAME" == count_check_* || "$TEST_NAME" == *"source_count_matches"*) && -n "$COMPILED_FILE" && -f "$COMPILED_FILE" ]]; then
         COUNT_DETAIL=$(python3 - "$COMPILED_FILE" "$TARGET" <<'PYEOF'
 import sys, yaml
 compiled_file = sys.argv[1]
