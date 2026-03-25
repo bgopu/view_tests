@@ -98,6 +98,23 @@ TMP_UNSORTED="/tmp/error_rows_unsorted_$$.html"
 # Pre-compute model list sorted longest-first (done once, reused in all loops)
 _MODELS_BY_LEN=$(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||' | awk '{print length, $0}' | sort -rn | awk '{print $2}')
 
+# Track deduplicated error keys: "<view>:<error_type>" — emit only one row per view/type combo
+declare -A _SEEN_ERR_KEY
+
+# Pre-pass: identify views whose tests ERROR with TABLE_OR_VIEW_NOT_FOUND so FAIL rows for
+# those views can be suppressed (no point listing column/null failures for a missing view).
+declare -A _VIEW_NOT_FOUND_VIEWS
+while IFS= read -r _eline; do
+    _tn=$(echo "$_eline" | sed 's/.*ERROR \(.*\) \[.*/\1/' | sed 's/^[[:space:]]*//' | sed 's/[[:space:].]*$//')
+    if grep -B2 -A10 "$_tn" "$LOG_FILE" 2>/dev/null | grep -q "TABLE_OR_VIEW_NOT_FOUND"; then
+        _ev=""
+        for _m in $_MODELS_BY_LEN; do
+            if [[ "$_tn" == *"${_m}"* ]]; then _ev="$_m"; break; fi
+        done
+        [ -n "$_ev" ] && _VIEW_NOT_FOUND_VIEWS["$_ev"]=1
+    fi
+done < <(grep " ERROR " "$LOG_FILE" | grep -v "Completed with")
+
 # Parse failures - FAIL lines (data quality issues)
 while IFS= read -r line; do
     TEST_NAME=$(echo "$line" | sed 's/.*FAIL [0-9]* \(.*\) \[.*/\1/' | sed 's/^[[:space:]]*//' | sed 's/[[:space:].]*$//')
@@ -148,6 +165,11 @@ while IFS= read -r line; do
         for _model in $_MODELS_BY_LEN; do
             if [[ "$TEST_NAME" == *"${_model}"* ]]; then VIEW_NAME="$_model"; break; fi
         done
+    fi
+
+    # Suppress FAIL rows for views that don't exist — the one View Not Found ERROR row covers it
+    if [[ -n "${_VIEW_NOT_FOUND_VIEWS[$VIEW_NAME]+x}" ]]; then
+        continue
     fi
 
     ERROR_TYPE="Data Quality Issue"
@@ -306,6 +328,14 @@ while IFS= read -r line; do
     elif [[ "$TEST_NAME" == accepted_values_* ]];         then ERR_TEST_DISPLAY="Accepted values check"
     else                                                       ERR_TEST_DISPLAY="Schema / DB error"
     fi
+
+    # Deduplicate: emit only one row per (view, error_type) combination
+    _ERR_DEDUP_KEY="${DISPLAY_VIEW}:${ERROR_TYPE}"
+    if [[ -n "${_SEEN_ERR_KEY[$_ERR_DEDUP_KEY]+x}" ]]; then
+        continue
+    fi
+    _SEEN_ERR_KEY[$_ERR_DEDUP_KEY]=1
+
     printf '%s\x01%s\n' "~${ERR_VIEW_NAME:-_error}" "<tr style='background: __BGCOLOR__;'><td style='padding:10px;border:1px solid #ddd;text-align:center;'><b>__ROWNUM__</b></td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;font-family:monospace;'>$DISPLAY_VIEW</td><td style='padding:10px;border:1px solid #ddd;word-break:break-word;font-size:11px;'>$ERR_TEST_DISPLAY</td><td style='padding:10px;border:1px solid #ddd;text-align:center;'><span style='background:#dc3545;color:white;padding:4px 8px;border-radius:4px;font-size:10px;white-space:nowrap;'>$ERROR_TYPE</span></td><td style='padding:10px;border:1px solid #ddd;font-size:12px;'>$ERROR_MSG</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;white-space:nowrap;'>$ERR_ASSIGNEE</td><td style='padding:10px;border:1px solid #ddd;font-size:11px;'>$SOLUTION</td></tr>" >> "$TMP_UNSORTED"
 done < <(grep " ERROR " "$LOG_FILE" | grep -v "Completed with")
 
