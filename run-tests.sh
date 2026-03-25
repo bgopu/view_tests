@@ -7,22 +7,56 @@ TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
 mkdir -p logs
 TEMPLATE_FILE="report-template.html"
 
-# Optional second arg: use existing log file, skip dbt run
+# Parse optional flags after TARGET:
+#   --folder|-f <name>   run only folders matching models/<name>*  (e.g. customer → customer, customer_if, customer_ip)
+#   --log|-l    <file>   parse an existing log file instead of re-running dbt
+#   bare file path       backward-compat shorthand for --log
+FOLDER_FILTER=""
+LOG_FILE_ARG=""
+i=2
+while [ $i -le $# ]; do
+    arg="${!i}"
+    case "$arg" in
+        --folder|-f) ((i++)); FOLDER_FILTER="${!i}" ;;
+        --log|-l)    ((i++)); LOG_FILE_ARG="${!i}" ;;
+        *)           [ -f "$arg" ] && LOG_FILE_ARG="$arg" ;;
+    esac
+    ((i++))
+done
+
+# Build dbt --select args and file suffix from the folder filter
+SELECT_ARGS=""
+FOLDER_SUFFIX=""
+if [ -n "$FOLDER_FILTER" ]; then
+    for dir in models/${FOLDER_FILTER}*/; do
+        [ -d "$dir" ] && SELECT_ARGS="${SELECT_ARGS:+$SELECT_ARGS }path:${dir%/}"
+    done
+    if [ -z "$SELECT_ARGS" ]; then
+        echo "ERROR: No model folders found matching 'models/${FOLDER_FILTER}*'"
+        exit 1
+    fi
+    FOLDER_SUFFIX="_${FOLDER_FILTER}"
+fi
+
 PARSE_ONLY=false
-if [ -n "$2" ] && [ -f "$2" ]; then
-    LOG_FILE="$2"
+if [ -n "$LOG_FILE_ARG" ] && [ -f "$LOG_FILE_ARG" ]; then
+    LOG_FILE="$LOG_FILE_ARG"
     PARSE_ONLY=true
     echo "Using existing log file: $LOG_FILE"
     STATUS=0
 else
-    LOG_FILE="logs/dbt-test-results-${TARGET}-$(date +%Y%m%d-%H%M%S).txt"
-    echo "Running dbt tests..."
-    dbt test --target $TARGET > $LOG_FILE 2>&1
+    LOG_FILE="logs/dbt-test-results-${TARGET}${FOLDER_SUFFIX}-$(date +%Y%m%d-%H%M%S).txt"
+    echo "Running dbt tests${FOLDER_FILTER:+ for folder [$FOLDER_FILTER]}..."
+    if [ -n "$SELECT_ARGS" ]; then
+        dbt test --target $TARGET --select "$SELECT_ARGS" > $LOG_FILE 2>&1
+    else
+        dbt test --target $TARGET > $LOG_FILE 2>&1
+    fi
     STATUS=$?
 fi
 
-# Keep only the last 7 log files for this target
-ls -1t logs/dbt-test-results-${TARGET}-*.txt 2>/dev/null | tail -n +8 | xargs -r rm -f
+# Keep only the last 7 log files for this target/folder
+ls -1t logs/dbt-test-results-${TARGET}${FOLDER_SUFFIX}-*.txt 2>/dev/null | tail -n +8 | xargs -r rm -f
 
 # Parse basic metrics
 TOTAL_TESTS=$(grep -oP 'TOTAL=\K[0-9]+' $LOG_FILE | tail -1)
@@ -301,9 +335,18 @@ while IFS= read -r sql_file; do
     label="$view"
     [ -n "$domain" ] && label="<span style='color:#888;font-size:10px;'>[$domain]</span> $view"
     VIEW_BADGES+="<li style='padding:3px 0;font-size:13px;color:#333;'>$label</li>"
-done < <(find models -name '*.sql' 2>/dev/null | sort)
+done < <(
+    if [ -n "$FOLDER_FILTER" ]; then
+        find models/${FOLDER_FILTER}* -name '*.sql' 2>/dev/null | sort
+    else
+        find models -name '*.sql' 2>/dev/null | sort
+    fi
+)
 [ -z "$VIEW_BADGES" ] && VIEW_BADGES="<li style='color:#999;'>No views detected</li>"
 
+FOLDER_SCOPE=""
+[ -n "$FOLDER_FILTER" ] && FOLDER_SCOPE=" &nbsp;|&nbsp; Scope: ${FOLDER_FILTER}"
+REPORT_FILE="report${FOLDER_SUFFIX}.html"
 FOOTER_TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
 
 # Use a local work dir so both bash and Windows python3 see the same path
@@ -322,7 +365,7 @@ TMPDIR_WIN=$(cygpath -w "$TMPDIR")
 PYTHONUTF8=1 python3 - "$TMPDIR_WIN" "$TARGET" "$TIMESTAMP" "$STATUS_CLASS" "$STATUS_MSG" \
            "$TOTAL_TESTS" "$PASS_COUNT" "$ERROR_COUNT" "$WARN_COUNT" \
            "$DATA_QUALITY_ISSUES" "$COMPILATION_ERRORS" "$DATABASE_ERRORS" \
-           "$DURATION" "$FOOTER_TIMESTAMP" "$STATUS_CLASS_BADGE" > report.html <<'PYEOF'
+           "$DURATION" "$FOOTER_TIMESTAMP" "$STATUS_CLASS_BADGE" "$FOLDER_SCOPE" > "$REPORT_FILE" <<'PYEOF'
 
 import sys, os
 
@@ -340,7 +383,8 @@ comp_err   = sys.argv[11]
 db_err     = sys.argv[12]
 duration   = sys.argv[13]
 footer_ts  = sys.argv[14]
-status_badge = sys.argv[15] if len(sys.argv) > 15 else 'badge-status-pass'
+status_badge  = sys.argv[15] if len(sys.argv) > 15 else 'badge-status-pass'
+folder_scope  = sys.argv[16] if len(sys.argv) > 16 else ''
 
 try:
     secs = float(duration)
@@ -378,6 +422,7 @@ html = html.replace('{{DATABASE_ERRORS}}',    db_err)
 html = html.replace('{{DURATION}}',           duration_label)
 html = html.replace('{{FOOTER_TIMESTAMP}}',   footer_ts)
 html = html.replace('{{STATUS_CLASS_BADGE}}',  status_badge)
+html = html.replace('{{FOLDER_SCOPE}}',        folder_scope)
 html = html.replace('{{VIEW_BADGES}}',        badges)
 html = html.replace('{{ERROR_ROWS}}',         error_rows)
 html = html.replace('{{LOG_ESCAPED}}',        log_esc)
@@ -388,7 +433,7 @@ PYEOF
 # Cleanup
 rm -rf "$TMPDIR"
 
-echo "Report generated: $(pwd)/report.html"
+echo "Report generated: $(pwd)/$REPORT_FILE"
 echo "Summary: Total=$TOTAL_TESTS Pass=$PASS_COUNT Error=$ERROR_COUNT Warn=$WARN_COUNT"
 
 # Send email
@@ -397,8 +442,8 @@ try {
     \$outlook = New-Object -ComObject Outlook.Application
     \$mail = \$outlook.CreateItem(0)
     \$mail.To = '$EMAIL'
-    \$mail.Subject = 'dbt Tests $TARGET - Pass:$PASS_COUNT Error:$ERROR_COUNT Warn:$WARN_COUNT'
-    \$mail.HTMLBody = Get-Content -Path 'report.html' -Raw -Encoding UTF8
+    \$mail.Subject = 'dbt Tests $TARGET${FOLDER_SUFFIX:+ [$FOLDER_FILTER]} - Pass:$PASS_COUNT Error:$ERROR_COUNT Warn:$WARN_COUNT'
+    \$mail.HTMLBody = Get-Content -Path '$REPORT_FILE' -Raw -Encoding UTF8
     \$mail.Send()
     Write-Host 'Email sent successfully'
     exit 0
@@ -408,6 +453,6 @@ try {
 }
 "
 
-[ $? -eq 0 ] && echo "Email sent to $EMAIL" || echo "Email failed. Open manually: $(pwd)/report.html"
+[ $? -eq 0 ] && echo "Email sent to $EMAIL" || echo "Email failed. Open manually: $(pwd)/$REPORT_FILE"
 
 exit $STATUS

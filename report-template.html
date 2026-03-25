@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>dbt Test Results - {{TARGET}}</title>
+    <title>dbt Test Results - {{TARGET}}{{FOLDER_SCOPE}}</title>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
         .container { max-width: 1400px; margin: 0 auto; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
@@ -40,7 +40,7 @@
     <div class="container">
         <div class="header">
             <div class="header-title">R3 ITC1 Testing &nbsp;&mdash;&nbsp; dbt Test Results</div>
-            <div class="header-meta">Test Environment: Dev1 &nbsp;|&nbsp; Target: {{TARGET}} &nbsp;|&nbsp; {{TIMESTAMP}}</div>
+            <div class="header-meta">Test Environment: Dev1 &nbsp;|&nbsp; Target: {{TARGET}}{{FOLDER_SCOPE}} &nbsp;|&nbsp; {{TIMESTAMP}}</div>
             <div class="summary-bar">
                 <span class="summary-badge {{STATUS_CLASS_BADGE}}">{{STATUS_MSG}}</span>
                 <span class="summary-badge badge-total">Total: {{TOTAL_TESTS}}</span>
