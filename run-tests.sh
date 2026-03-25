@@ -61,33 +61,36 @@ while IFS= read -r line; do
     COLUMN_NAME=""
 
     VIEW_NAME=""
+    # Sort models longest-first so more-specific names (e.g. intelproducts_supplier_intel_company_association_detail)
+    # always match before shorter prefix names (e.g. intelproducts_supplier).
+    _MODELS_BY_LEN=$(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||' | awk '{print length, $0}' | sort -rn | awk '{print $2}')
     if [[ "$TEST_NAME" == *"not_null"* ]]; then
         VALIDATION_TYPE="NULL value check"
-        for _model in $(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||'); do
+        for _model in $_MODELS_BY_LEN; do
             _pfx="not_null_${_model}_"
             if [[ "$TEST_NAME" == ${_pfx}* ]]; then COLUMN_NAME="${TEST_NAME#$_pfx}"; VIEW_NAME="$_model"; break; fi
         done
     elif [[ "$TEST_NAME" == *"unique"* ]]; then
         VALIDATION_TYPE="uniqueness check"
-        for _model in $(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||'); do
+        for _model in $_MODELS_BY_LEN; do
             _pfx="unique_${_model}_"
             if [[ "$TEST_NAME" == ${_pfx}* ]]; then COLUMN_NAME="${TEST_NAME#$_pfx}"; VIEW_NAME="$_model"; break; fi
         done
     elif [[ "$TEST_NAME" == *"relationships"* ]]; then
         VALIDATION_TYPE="referential integrity check"
         COLUMN_NAME=$(echo "$TEST_NAME" | sed 's/relationships_//' | sed 's/_ref_//' | sed 's/_[^_]*$//')
-        for _model in $(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||'); do
+        for _model in $_MODELS_BY_LEN; do
             if [[ "$TEST_NAME" == *"${_model}"* ]]; then VIEW_NAME="$_model"; break; fi
         done
     elif [[ "$TEST_NAME" == *"accepted_values"* ]]; then
         VALIDATION_TYPE="accepted values check"
-        for _model in $(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||'); do
+        for _model in $_MODELS_BY_LEN; do
             _pfx="accepted_values_${_model}_"
             if [[ "$TEST_NAME" == ${_pfx}* ]]; then COLUMN_NAME="${TEST_NAME#$_pfx}"; VIEW_NAME="$_model"; break; fi
         done
     elif [[ "$TEST_NAME" == *"expect_columns_to_exist"* ]]; then
         VALIDATION_TYPE="missing columns check"
-        for _model in $(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||'); do
+        for _model in $_MODELS_BY_LEN; do
             _pfx="expect_columns_to_exist_${_model}"
             if [[ "$TEST_NAME" == ${_pfx}* ]]; then VIEW_NAME="$_model"; break; fi
         done
@@ -99,7 +102,7 @@ while IFS= read -r line; do
         VIEW_NAME="${TEST_NAME#count_check_}"
     elif [[ "$TEST_NAME" == *"source_count_matches"* ]]; then
         VALIDATION_TYPE="source-to-target count check"
-        for _model in $(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||'); do
+        for _model in $_MODELS_BY_LEN; do
             if [[ "$TEST_NAME" == *"${_model}"* ]]; then VIEW_NAME="$_model"; break; fi
         done
     fi
