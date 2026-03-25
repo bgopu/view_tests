@@ -1,0 +1,78 @@
+version: 2
+models:
+- name: intelproducts_finance_calendar
+  description: |
+    Intel Products Finance Calendar view.
+    Contains fiscal year / quarter / month / week dimension data for every calendar date,
+    including relative period offsets, work day indicators, and fiscal period boundaries.
+    Sourced from SAP S4 MDG table sap_mdg_s4_ingest.YMDG_FIN_CALENDE.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - calendar_dt
+        - fiscal_year_nbr
+        - fiscal_month_nbr
+        - fiscal_quarter_nbr
+        - fiscal_year_quarter_nbr
+        - fiscal_month_abbreviated_nm
+        - fiscal_month_end_dt
+        - fiscal_month_start_dt
+        - fiscal_month_current_cd
+        - open_posting_ind
+        - work_week_nbr
+        - fiscal_year_work_week_integer_nbr
+        - work_week_nm
+        - first_day_of_work_week_dt
+        - fiscal_month_nm
+        - fiscal_quarter_nm
+        - days_left_in_fiscal_month_cnt
+        - day_of_fiscal_month_nbr
+        - day_of_week_nbr
+        - day_of_fiscal_year_nbr
+        - week_of_fiscal_month_nbr
+        - year_month_day_nbr
+        - relative_days_from_today_nbr
+        - relative_fiscal_months_from_today_nbr
+        - relative_fiscal_quarters_from_today_nbr
+        - relative_fiscal_work_week_from_today_nbr
+        - relative_fiscal_years_from_today_nbr
+        - weeks_in_fiscal_month_cnt
+        - weeks_in_fiscal_quarter_cnt
+        - weeks_in_fiscal_year_cnt
+        - first_day_of_fiscal_month_ind
+        - first_day_of_fiscal_quarter_ind
+        - first_day_of_fiscal_year_ind
+        - first_week_of_fiscal_month_ind
+        - first_week_of_fiscal_quarter_ind
+        - first_week_of_fiscal_year_ind
+        - last_day_of_fiscal_month_ind
+        - last_day_of_fiscal_quarter_ind
+        - last_day_of_fiscal_year_ind
+        - work_day_ind
+        - fiscal_year_variant_dsc
+  - no_duplicates:
+      name: duplicate_check_intelproducts_finance_calendar
+      config:
+        meta:
+          description: Duplicate check on calendar_dt
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - calendar_dt
+  - source_count_matches:
+      name: count_check_intelproducts_finance_calendar
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_schema: sap_mdg_s4_ingest
+        source_table: YMDG_FIN_CALENDE
+  config:
+    meta:
+      domain: Calendar
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.calendar_ip.intelproducts_finance_calendar

@@ -1,0 +1,40 @@
+version: 2
+models:
+- name: intelproducts_timezone_rule
+  description: |
+    Intel Products Timezone Rule view.
+    Contains timezone rule definitions with UTC difference values and active status.
+    Sourced from SAP S4 MDG table sap_mdg_s4_ingest.TTZR.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - timezone_rule_cd
+        - timezone_difference_from_utc_val
+        - sign_difference_from_utc_val
+        - timezone_active_ind
+  - no_duplicates:
+      name: duplicate_check_intelproducts_timezone_rule
+      config:
+        meta:
+          description: Duplicate check on timezone_rule_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - timezone_rule_cd
+  - source_count_matches:
+      name: count_check_intelproducts_timezone_rule
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_schema: sap_mdg_s4_ingest
+        source_table: TTZR
+  config:
+    meta:
+      domain: Calendar
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.calendar_ip.intelproducts_timezone_rule

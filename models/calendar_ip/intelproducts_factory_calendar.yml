@@ -1,0 +1,64 @@
+version: 2
+models:
+- name: intelproducts_factory_calendar
+  description: |
+    Intel Products Factory Calendar.
+    Contains factory calendar definitions with work day / holiday map per month,
+    annual work day and holiday counts, and associated holiday calendar references.
+    Sourced from SAP ECC TFACD, TFACS, TFACT tables.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - factory_calendar_cd
+        - calendar_year_from_nbr
+        - factory_calendar_dsc
+        - language_cd
+        - january_work_day_holiday_map_txt
+        - february_work_day_holiday_map_txt
+        - march_work_day_holiday_map_txt
+        - april_work_day_holiday_map_txt
+        - may_work_day_holiday_map_txt
+        - june_work_day_holiday_map_txt
+        - july_work_day_holiday_map_txt
+        - august_work_day_holiday_map_txt
+        - september_work_day_holiday_map_txt
+        - october_work_day_holiday_map_txt
+        - november_work_day_holiday_map_txt
+        - december_work_day_holiday_map_txt
+        - factory_day_start_nbr
+        - year_holiday_cnt
+        - year_work_day_cnt
+        - holiday_calendar_id
+        - holiday_calendar_valid_from_year_nbr
+        - holiday_calendar_valid_to_year_nbr
+  - no_duplicates:
+      name: duplicate_check_intelproducts_factory_calendar
+      config:
+        meta:
+          description: Duplicate check on factory_calendar_cd + calendar_year_from_nbr
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - factory_calendar_cd
+        - calendar_year_from_nbr
+  - source_count_matches:
+      name: count_check_intelproducts_factory_calendar
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT d.IDENT, s.JAHR
+            FROM cp_master_data.sap_ecc_ingest.TFACD d
+            JOIN cp_master_data.sap_ecc_ingest.TFACS s ON d.IDENT = s.IDENT
+          )
+  config:
+    meta:
+      domain: Calendar
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.calendar_ip.intelproducts_factory_calendar

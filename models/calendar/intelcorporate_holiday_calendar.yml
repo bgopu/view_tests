@@ -1,0 +1,57 @@
+version: 2
+models:
+- name: intelcorporate_holiday_calendar
+  description: |
+    Intel Corporate Public Holiday Calendar.
+    Contains public holiday definitions including holiday rules, dates, country codes and
+    effective periods. Sourced from SAP ECC sap_ecc_ingest.THOL.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - public_holiday_id
+        - holiday_rule_id
+        - holiday_month_nbr
+        - holiday_month_day_nbr
+        - holiday_day_nbr
+        - holiday_class_cd
+        - holiday_guarantee_cd
+        - language_cd
+        - public_holiday_dsc
+        - public_holiday_nm
+        - public_holiday_calendar_id
+        - public_holiday_calendar_dsc
+        - holiday_dt
+        - country_cd
+        - effective_start_dt
+        - effective_end_dt
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_holiday_calendar
+      config:
+        meta:
+          description: Duplicate check on public_holiday_id + public_holiday_calendar_id
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - public_holiday_id
+        - public_holiday_calendar_id
+  - source_count_matches:
+      name: count_check_intelcorporate_holiday_calendar
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT h.FTGID, h.FTGID as holiday_id, hoc.IDENT as calendar_id
+            FROM cp_master_data.sap_ecc_ingest.THOL h
+            CROSS JOIN cp_master_data.sap_ecc_ingest.THOCI hoc
+          )
+  config:
+    meta:
+      domain: Calendar
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.calendar_cp.intelcorporate_holiday_calendar

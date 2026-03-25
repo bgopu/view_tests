@@ -33,6 +33,12 @@ models:
       +schema: customer_if
     customer_ip:
       +schema: customer_ip
+    calendar:
+      +schema: calendar_cp
+    calendar_if:
+      +schema: calendar_if
+    calendar_ip:
+      +schema: calendar_ip
     item:
       +schema: item_cp
 

@@ -1,0 +1,35 @@
+version: 2
+models:
+- name: intelproducts_timezone_converter
+  description: |
+    Intel Products Timezone Converter view.
+    A UDF-based derived view for converting timestamps between timezones.
+    Column list not present in the standard Excel mapping — verify actual columns
+    from the ADO repo (cp-mdref / cp-mdref-views / mdref) before running tests.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - timezone_cd
+        - timezone_rule_cd
+        - utc_difference_val
+        - utc_sign_cd
+        - daylight_saving_time_difference_val
+        - daylight_saving_time_rule_cd
+        - timezone_active_ind
+  - source_count_matches:
+      name: count_check_intelproducts_timezone_converter
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM cp_master_data.sap_mdg_s4_ingest.ttzz
+  config:
+    meta:
+      domain: Calendar
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.calendar_ip.intelproducts_timezone_converter

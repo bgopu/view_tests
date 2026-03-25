@@ -1,0 +1,49 @@
+version: 2
+models:
+- name: intelfoundry_finance_calendar_day_work_week
+  description: |
+    Intel Foundry Finance Calendar Day Work Week.
+    Contains fiscal calendar day-to-work-week mapping including fiscal year, period,
+    work week numbers and related indicators. Sourced from SAP HANA _SYS_BI.M_FISCAL_CALENDAR.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - fiscal_year_variant_desc
+        - fiscal_year_nbr
+        - fiscal_period_nbr
+        - calendar_dt_nm
+        - calendar_dt_integer_nbr
+        - calendar_dt
+        - work_week_nbr
+        - fiscal_year_work_week_nbr
+        - current_week
+  - no_duplicates:
+      name: duplicate_check_intelfoundry_finance_calendar_day_work_week
+      config:
+        meta:
+          description: Duplicate check on calendar_dt + fiscal_year_variant_desc
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - calendar_dt
+        - fiscal_year_variant_desc
+  - source_count_matches:
+      name: count_check_intelfoundry_finance_calendar_day_work_week
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT CALENDAR_DATE, CALENDAR_VARIANT
+            FROM cp_master_data.sap_ecc_ingest.M_FISCAL_CALENDAR
+          )
+  config:
+    meta:
+      domain: Calendar
+      zone: IF
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.calendar_if.intelfoundry_finance_calendar_day_work_week
