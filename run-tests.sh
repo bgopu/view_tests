@@ -466,15 +466,16 @@ rm -rf "$TMPDIR"
 echo "Report generated: $(pwd)/$REPORT_FILE"
 echo "Summary: Total=$TOTAL_TESTS Pass=$PASS_COUNT Error=$ERROR_COUNT Warn=$WARN_COUNT"
 
-# Send email
-LOG_FILE_WIN=$(cygpath -w "$LOG_FILE")
+# Send email — convert all paths to absolute Windows paths for Outlook/PowerShell
+REPORT_FILE_WIN=$(cygpath -w "$(pwd)/$REPORT_FILE")
+LOG_FILE_WIN=$(cygpath -w "$(pwd)/$LOG_FILE")
 powershell.exe -ExecutionPolicy Bypass -Command "
 try {
     \$outlook = New-Object -ComObject Outlook.Application
     \$mail = \$outlook.CreateItem(0)
     \$mail.To = '$EMAIL'
     \$mail.Subject = 'dbt Tests $TARGET${FOLDER_SUFFIX:+ [$FOLDER_FILTER]} - Pass:$PASS_COUNT Error:$ERROR_COUNT Warn:$WARN_COUNT'
-    \$mail.HTMLBody = Get-Content -Path '$REPORT_FILE' -Raw -Encoding UTF8
+    \$mail.HTMLBody = [System.IO.File]::ReadAllText('$REPORT_FILE_WIN', [System.Text.Encoding]::UTF8)
     if (Test-Path '$LOG_FILE_WIN') {
         \$mail.Attachments.Add('$LOG_FILE_WIN') | Out-Null
     }
