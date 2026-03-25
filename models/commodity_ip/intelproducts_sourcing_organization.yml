@@ -9,3 +9,4 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.commodity_ip.intelproducts_sourcing_organization
+      assignee: Preethi / Purna

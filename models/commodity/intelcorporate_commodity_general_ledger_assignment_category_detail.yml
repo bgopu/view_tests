@@ -9,3 +9,4 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.commodity_cp.intelcorporate_commodity_general_ledger_assignment_category_detail
+      assignee: Preethi / Purna

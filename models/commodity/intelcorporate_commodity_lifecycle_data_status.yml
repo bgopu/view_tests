@@ -9,3 +9,4 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.commodity_cp.intelcorporate_commodity_lifecycle_data_status
+      assignee: Preethi / Purna
