@@ -61,6 +61,9 @@ TMP_UNSORTED="/tmp/error_rows_unsorted_$$.html"
 > "$TMP_ROWS"
 > "$TMP_UNSORTED"
 
+# Pre-compute model list sorted longest-first (done once, reused in all loops)
+_MODELS_BY_LEN=$(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||' | awk '{print length, $0}' | sort -rn | awk '{print $2}')
+
 # Parse failures - FAIL lines (data quality issues)
 while IFS= read -r line; do
     TEST_NAME=$(echo "$line" | sed 's/.*FAIL [0-9]* \(.*\) \[.*/\1/' | sed 's/^[[:space:]]*//' | sed 's/[[:space:].]*$//')
@@ -70,9 +73,6 @@ while IFS= read -r line; do
     COLUMN_NAME=""
 
     VIEW_NAME=""
-    # Sort models longest-first so more-specific names (e.g. intelproducts_supplier_intel_company_association_detail)
-    # always match before shorter prefix names (e.g. intelproducts_supplier).
-    _MODELS_BY_LEN=$(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||' | awk '{print length, $0}' | sort -rn | awk '{print $2}')
     if [[ "$TEST_NAME" == *"not_null"* ]]; then
         VALIDATION_TYPE="NULL value check"
         for _model in $_MODELS_BY_LEN; do
@@ -214,8 +214,7 @@ while IFS= read -r line; do
 
     # Resolve clean model name from TEST_NAME using longest-first matching
     ERR_VIEW_NAME=""
-    _MODELS_BY_LEN_ERR=$(find models -name '*.sql' 2>/dev/null | sed 's|.*/||;s|\.sql||' | awk '{print length, $0}' | sort -rn | awk '{print $2}')
-    for _model in $_MODELS_BY_LEN_ERR; do
+    for _model in $_MODELS_BY_LEN; do
         if [[ "$TEST_NAME" == *"${_model}"* ]]; then ERR_VIEW_NAME="$_model"; break; fi
     done
 
