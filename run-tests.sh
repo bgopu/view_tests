@@ -437,6 +437,7 @@ echo "Report generated: $(pwd)/$REPORT_FILE"
 echo "Summary: Total=$TOTAL_TESTS Pass=$PASS_COUNT Error=$ERROR_COUNT Warn=$WARN_COUNT"
 
 # Send email
+LOG_FILE_WIN=$(cygpath -w "$LOG_FILE")
 powershell.exe -ExecutionPolicy Bypass -Command "
 try {
     \$outlook = New-Object -ComObject Outlook.Application
@@ -444,6 +445,9 @@ try {
     \$mail.To = '$EMAIL'
     \$mail.Subject = 'dbt Tests $TARGET${FOLDER_SUFFIX:+ [$FOLDER_FILTER]} - Pass:$PASS_COUNT Error:$ERROR_COUNT Warn:$WARN_COUNT'
     \$mail.HTMLBody = Get-Content -Path '$REPORT_FILE' -Raw -Encoding UTF8
+    if (Test-Path '$LOG_FILE_WIN') {
+        \$mail.Attachments.Add('$LOG_FILE_WIN') | Out-Null
+    }
     \$mail.Send()
     Write-Host 'Email sent successfully'
     exit 0
