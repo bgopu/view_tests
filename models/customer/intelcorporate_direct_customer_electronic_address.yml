@@ -1,0 +1,80 @@
+version: 2
+models:
+- name: intelcorporate_direct_customer_electronic_address
+  description: 'Intel Corporate Direct Customer Electronic Address
+
+    Contains electronic addresses (email, URL, phone) for CP zone direct customers
+    sourced from SAP ADR6 linked to the customer address number (KNA1.ADRNR).
+
+    '
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - direct_customer_profile_id
+        - electronic_address_type_cd
+        - electronic_address_txt
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelcorporate_direct_customer_electronic_address
+      # Stage SQL: sap_mdg_s4_ingest.ADR6 (email/electronic addresses) INNER JOIN
+      # sap_mdg_s4_ingest.KNA1 ON kna1.adrnr = adr6.addrnumber.
+      # Counts distinct (customer + electronic address) records WHERE both odq_changemode <> 'D'.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT kna1.kunnr, adr6.addrnumber, adr6.consnumber
+            FROM cp_master_data.sap_mdg_s4_ingest.adr6 adr6
+            INNER JOIN cp_master_data.sap_mdg_s4_ingest.kna1 kna1
+              ON kna1.adrnr = adr6.addrnumber
+            WHERE adr6.odq_changemode <> 'D'
+              AND kna1.odq_changemode <> 'D'
+          )
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_direct_customer_electronic_address
+      arguments:
+        column_list:
+        - direct_customer_profile_id
+        - electronic_address_type_cd
+      config:
+        meta:
+          description: 'Duplicate check: direct_customer_profile_id + electronic_address_type_cd
+            must be unique'
+          test_category: duplicate_check
+  columns:
+  - name: source_system_nm
+    description: Source system name
+    data_type: string
+  - name: direct_customer_profile_id
+    description: Direct customer profile identifier (KUNNR)
+    data_type: string
+    tests:
+    - not_null
+  - name: electronic_address_type_cd
+    description: Electronic address type code (email, URL, fax, phone)
+    data_type: string
+    tests:
+    - not_null
+  - name: electronic_address_txt
+    description: Electronic address value (email address, URL, phone number, etc.)
+    data_type: string
+  - name: create_agent_id
+    description: User who created the record
+    data_type: string
+  - name: create_dtm
+    description: Record creation timestamp
+    data_type: timestamp
+  - name: change_agent_id
+    description: User who last modified the record
+    data_type: string
+  - name: change_dtm
+    description: Record last modification timestamp
+    data_type: timestamp

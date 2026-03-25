@@ -1,0 +1,207 @@
+version: 2
+models:
+- name: intelcorporate_direct_customer_sales_area_association
+  description: 'Intel Corporate Direct Customer Sales Area Association
+
+    Contains sales area attributes for CP zone direct customers per sales organization
+    and distribution channel. Sourced from SAP KNVV across S4 MDG, MDG, and ECC;
+    highest-priority source record kept via RANK per (sales_org, customer, dist_channel).
+
+    '
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - sales_organization_cd
+        - direct_customer_profile_id
+        - distribution_channel_cd
+        - sales_organization_nm
+        - distribution_channel_nm
+        - sales_division_cd
+        - sales_district_cd
+        - payment_term_cd
+        - international_commerce_term_cd
+        - international_commerce_term_2_cd
+        - currency_cd
+        - active_ind
+        - delivering_plant_cd
+        - exchange_rate_type_cd
+        - price_list_type_cd
+        - combined_delivery_allowed_ind
+        - rebate_eligible_ind
+        - customer_group_two_cd
+        - customer_group_two_nm
+        - customer_group_three_cd
+        - customer_group_four_cd
+        - customer_group_five_cd
+        - sales_area_order_block_cd
+        - sales_area_order_block_nm
+        - sales_area_delivery_block_cd
+        - sales_area_delivery_block_nm
+        - sales_area_billing_block_cd
+        - sales_area_billing_block_nm
+        - sales_area_sales_block_ind
+        - shipping_condition_cd
+        - customer_sales_area_delete_ind
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelcorporate_direct_customer_sales_area_association
+      # Stage SQL: UNION of sap_mdg_s4_ingest.KNVV (seq=1) + mdgs4_ingest.KNVV (seq=2)
+      # + sap_ecc_ingest.KNVV (seq=3), WHERE odq_changemode <> 'D'.
+      # RANK per (vkorg, kunnr, vtweg) ORDER BY sequence_nbr; keep Rank_no=1.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT vkorg, kunnr, vtweg
+            FROM (
+              SELECT *, RANK() OVER (
+                PARTITION BY vkorg, kunnr, vtweg
+                ORDER BY sequence_nbr
+              ) AS rnk
+              FROM (
+                SELECT 1 AS sequence_nbr, vkorg, kunnr, vtweg
+                FROM cp_master_data.sap_mdg_s4_ingest.KNVV WHERE odq_changemode <> 'D'
+                UNION
+                SELECT 2, vkorg, kunnr, vtweg
+                FROM cp_master_data.mdgs4_ingest.KNVV WHERE odq_changemode <> 'D'
+                UNION
+                SELECT 3, vkorg, kunnr, vtweg
+                FROM cp_enterprise_general.sap_ecc_ingest.KNVV WHERE odq_changemode <> 'D'
+              )
+            ) WHERE rnk = 1
+          )
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_direct_customer_sales_area_association
+      arguments:
+        column_list:
+        - sales_organization_cd
+        - direct_customer_profile_id
+        - distribution_channel_cd
+      config:
+        meta:
+          description: 'Duplicate check: sales_organization_cd + direct_customer_profile_id
+            + distribution_channel_cd must be unique'
+          test_category: duplicate_check
+  columns:
+  - name: source_system_nm
+    description: Source system name
+    data_type: string
+  - name: sales_organization_cd
+    description: Sales organization code (VKORG)
+    data_type: string
+    tests:
+    - not_null
+  - name: direct_customer_profile_id
+    description: Direct customer profile identifier (KUNNR)
+    data_type: string
+    tests:
+    - not_null
+  - name: distribution_channel_cd
+    description: Distribution channel code (VTWEG)
+    data_type: string
+    tests:
+    - not_null
+  - name: sales_organization_nm
+    description: Sales organization name
+    data_type: string
+  - name: distribution_channel_nm
+    description: Distribution channel name
+    data_type: string
+  - name: sales_division_cd
+    description: Sales division code (SPART)
+    data_type: string
+  - name: sales_district_cd
+    description: Sales district code (BZIRK)
+    data_type: string
+  - name: payment_term_cd
+    description: Payment terms code (ZTERM)
+    data_type: string
+  - name: international_commerce_term_cd
+    description: Incoterms 1 code (INCO1)
+    data_type: string
+  - name: international_commerce_term_2_cd
+    description: Incoterms 2 code (INCO2)
+    data_type: string
+  - name: currency_cd
+    description: Customer order currency code (WAERS)
+    data_type: string
+  - name: active_ind
+    description: Active indicator
+    data_type: string
+  - name: delivering_plant_cd
+    description: Delivering plant code (VWERK)
+    data_type: string
+  - name: exchange_rate_type_cd
+    description: Exchange rate type code (KURST)
+    data_type: string
+  - name: price_list_type_cd
+    description: Price list type code (PLTYP)
+    data_type: string
+  - name: combined_delivery_allowed_ind
+    description: Combined delivery allowed indicator (KZAZU)
+    data_type: string
+  - name: rebate_eligible_ind
+    description: Rebate eligible indicator (BOKRE)
+    data_type: string
+  - name: customer_group_two_cd
+    description: Customer group 2 code (KVGR2)
+    data_type: string
+  - name: customer_group_two_nm
+    description: Customer group 2 name
+    data_type: string
+  - name: customer_group_three_cd
+    description: Customer group 3 code (KVGR3)
+    data_type: string
+  - name: customer_group_four_cd
+    description: Customer group 4 code (KVGR4)
+    data_type: string
+  - name: customer_group_five_cd
+    description: Customer group 5 code (KVGR5)
+    data_type: string
+  - name: sales_area_order_block_cd
+    description: Sales area order block code (AUFSD)
+    data_type: string
+  - name: sales_area_order_block_nm
+    description: Sales area order block name
+    data_type: string
+  - name: sales_area_delivery_block_cd
+    description: Sales area delivery block code (LIFSD)
+    data_type: string
+  - name: sales_area_delivery_block_nm
+    description: Sales area delivery block name
+    data_type: string
+  - name: sales_area_billing_block_cd
+    description: Sales area billing block code (FAKSD)
+    data_type: string
+  - name: sales_area_billing_block_nm
+    description: Sales area billing block name
+    data_type: string
+  - name: sales_area_sales_block_ind
+    description: Sales area sales block indicator (CASSD)
+    data_type: string
+  - name: shipping_condition_cd
+    description: Shipping condition code (VSBED)
+    data_type: string
+  - name: customer_sales_area_delete_ind
+    description: Customer sales area deletion indicator (LOEVM)
+    data_type: string
+  - name: create_agent_id
+    description: User who created the record
+    data_type: string
+  - name: create_dtm
+    description: Record creation timestamp
+    data_type: timestamp
+  - name: change_agent_id
+    description: User who last modified the record
+    data_type: string
+  - name: change_dtm
+    description: Record last modification timestamp
+    data_type: timestamp

@@ -1,0 +1,93 @@
+version: 2
+models:
+- name: intelcorporate_direct_customer_company_code
+  description: 'Intel Corporate Direct Customer Company Code
+
+    Contains company code assignments for CP zone direct customers (accounting view).
+    Sourced from SAP KNB1 across S4 MDG, MDG, and ECC; highest-priority source kept
+    via RANK per direct_customer_profile_id.
+
+    '
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - direct_customer_profile_id
+        - company_cd
+        - company_code_nm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - source_count_matches:
+      name: count_check_intelcorporate_direct_customer_company_code
+      # Stage SQL: UNION of sap_mdg_s4_ingest.knb1 (seq=1) + mdgs4_ingest.knb1 (seq=2)
+      # + sap_ecc_ingest.knb1 (seq=3), WHERE odq_changemode <> 'D' (for both knb1 + t001).
+      # RANK per direct_customer_profile_id ORDER BY sequence_nbr; keep Rank_no=1.
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT kunnr
+            FROM (
+              SELECT *, RANK() OVER (
+                PARTITION BY kunnr
+                ORDER BY sequence_nbr
+              ) AS rnk
+              FROM (
+                SELECT 1 AS sequence_nbr, kunnr
+                FROM cp_master_data.sap_mdg_s4_ingest.knb1
+                WHERE odq_changemode <> 'D'
+                UNION
+                SELECT 2, kunnr
+                FROM cp_master_data.mdgs4_ingest.knb1
+                WHERE odq_changemode <> 'D'
+                UNION
+                SELECT 3, kunnr
+                FROM cp_enterprise_general.sap_ecc_ingest.knb1
+                WHERE odq_changemode <> 'D'
+              )
+            ) WHERE rnk = 1
+          )
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_direct_customer_company_code
+      arguments:
+        column_list:
+        - direct_customer_profile_id
+      config:
+        meta:
+          description: 'Duplicate check: direct_customer_profile_id must be unique'
+          test_category: duplicate_check
+  columns:
+  - name: source_system_nm
+    description: Source system name
+    data_type: string
+  - name: direct_customer_profile_id
+    description: Direct customer profile identifier (KUNNR)
+    data_type: string
+    tests:
+    - not_null
+  - name: company_cd
+    description: Company code (BUKRS)
+    data_type: string
+    tests:
+    - not_null
+  - name: company_code_nm
+    description: Company code name
+    data_type: string
+  - name: create_agent_id
+    description: User who created the record
+    data_type: string
+  - name: create_dtm
+    description: Record creation timestamp
+    data_type: timestamp
+  - name: change_agent_id
+    description: User who last modified the record
+    data_type: string
+  - name: change_dtm
+    description: Record last modification timestamp
+    data_type: timestamp
