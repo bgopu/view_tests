@@ -2,6 +2,27 @@ version: 2
 models:
 - name: intelproducts_functional_area
   description: Intel Products Functional Area view.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - client_id
+        - functional_area_cd
+        - functional_area_nm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+        - mview_ts
+  - no_duplicates:
+      name: duplicate_check_intelproducts_functional_area
+      config:
+        meta:
+          description: Duplicate check on functional_area_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - functional_area_cd
   config:
     meta:
       domain: Finance

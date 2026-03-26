@@ -2,6 +2,32 @@ version: 2
 models:
 - name: intelproducts_currency
   description: Intel Products Currency view.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - client_id
+        - currency_cd
+        - currency_international_standards_organization_cd
+        - currency_alternate_cd
+        - currency_nm
+        - currency_decimal_shift_nbr
+        - last_change_dt
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+        - currency_dsc
+        - source_system_nm
+  - no_duplicates:
+      name: duplicate_check_intelproducts_currency
+      config:
+        meta:
+          description: Duplicate check on currency_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - currency_cd
   config:
     meta:
       domain: Finance

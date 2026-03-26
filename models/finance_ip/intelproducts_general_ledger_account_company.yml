@@ -2,6 +2,53 @@ version: 2
 models:
 - name: intelproducts_general_ledger_account_company
   description: Intel Products General Ledger Account Company view.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - client_id
+        - company_cd
+        - general_ledger_account_nbr
+        - general_ledger_account_trim_nbr
+        - chart_of_account_cd
+        - authorization_group_cd
+        - house_bank_cd
+        - field_status_group_cd
+        - currency_cd
+        - account_reconciliation_cd
+        - cash_flow_relevant_ind
+        - automatic_posting_ind
+        - automatic_posting_supplement_ind
+        - line_display_ind
+        - open_management_ind
+        - account_company_delete_ind
+        - posting_without_tax_ind
+        - account_company_posting_locked_ind
+        - balance_local_currency_ind
+        - exchange_rate_difference_cd
+        - valuation_group_ind
+        - tax_category_cd
+        - last_interest_calculation_key_dt
+        - alternative_account_nbr
+        - general_legder_account_sort_key_nbr
+        - general_ledger_account_nm
+        - general_ledger_account_dsc
+        - profit_and_loss_statement_account_type_ind
+        - general_ledger_account_group_cd
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelproducts_general_ledger_account_company
+      config:
+        meta:
+          description: Duplicate check on general_ledger_account_nbr + company_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - general_ledger_account_nbr
+        - company_cd
   config:
     meta:
       domain: Finance

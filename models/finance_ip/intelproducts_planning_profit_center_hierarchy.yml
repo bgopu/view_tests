@@ -2,6 +2,48 @@ version: 2
 models:
 - name: intelproducts_planning_profit_center_hierarchy
   description: Intel Products Planning Profit Center Hierarchy view.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - finance_hierarchy_class_cd
+        - finance_hierarchy_class_nm
+        - profit_center_hierarchy_root_cd
+        - profit_center_hierarchy_root_nm
+        - hypergroup_cd
+        - hypergroup_nm
+        - hypergroup_dsc
+        - operating_segment_cd
+        - operating_segment_nm
+        - operating_segment_dsc
+        - supergroup_cd
+        - supergroup_nm
+        - supergroup_dsc
+        - line_of_business_cd
+        - line_of_business_nm
+        - line_of_business_dsc
+        - profit_center_cd
+        - profit_center_trim_cd
+        - profit_center_nm
+        - profit_center_dsc
+        - client_id
+        - finance_hierarchy_id
+        - finance_hierarchy_valid_to
+        - finance_hierarchy_valid_from
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelproducts_planning_profit_center_hierarchy
+      config:
+        meta:
+          description: Duplicate check on profit_center_cd + finance_hierarchy_id
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - profit_center_cd
+        - finance_hierarchy_id
   config:
     meta:
       domain: Finance

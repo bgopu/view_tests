@@ -2,6 +2,55 @@ version: 2
 models:
 - name: intelfoundry_cost_center_hierarchy
   description: Intel Foundry Cost Center Hierarchy view.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - cost_center_hierarchy_root_cd
+        - supergroup_nm
+        - supergroup_dsc
+        - subdivision_nm
+        - cost_center_rollup_cd
+        - cost_center_rollup_dsc
+        - cost_center_rollup_two_cd
+        - cost_center_rollup_two_dsc
+        - cost_center_rollup_three_dsc
+        - cost_center_rollup_three_cd
+        - cost_center_cd
+        - cost_center_trim_cd
+        - cost_center_company_cd
+        - cost_center_nm
+        - cost_center_dsc
+        - division_cd
+        - group_cd
+        - subdivision_cd
+        - subdivision_dsc
+        - supergroup_cd
+        - group_nm
+        - group_dsc
+        - division_nm
+        - division_dsc
+        - finance_hierarchy_class_cd
+        - cost_center_hierarchy_root_nm
+        - finance_hierarchy_class_nm
+        - client_id
+        - finance_hierarchy_id
+        - finance_hierarchy_valid_to
+        - finance_hierarchy_valid_from
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelfoundry_cost_center_hierarchy
+      config:
+        meta:
+          description: Duplicate check on cost_center_cd + finance_hierarchy_id
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - cost_center_cd
+        - finance_hierarchy_id
   config:
     meta:
       domain: Finance

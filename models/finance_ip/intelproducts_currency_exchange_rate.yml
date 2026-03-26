@@ -2,6 +2,44 @@ version: 2
 models:
 - name: intelproducts_currency_exchange_rate
   description: Intel Products Currency Exchange Rate view.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - client_id
+        - currency_exchange_rate_type_cd
+        - currency_exchange_rate_type_dsc
+        - inverse_calculated_ind
+        - reference_currency_cd
+        - from_base_currency_cd
+        - buy_exchange_rate_type_cd
+        - sell_exchange_rate_type_cd
+        - fix_exchange_rate_ind
+        - special_calculated_ind
+        - currency_from_cd
+        - currency_to_cd
+        - exchange_rate_valid_from_dt
+        - exchange_rate_valid_to_dt
+        - exchange_rate_pct
+        - exchange_rate_pct_no_cast
+        - currency_from_factor_qty
+        - currency_to_factor_qty
+        - absolute_exchange_rate_pct
+        - currency_factor_from_dt
+        - currency_factor_to_dt
+        - currency_international_standards_organization_cd
+  - no_duplicates:
+      name: duplicate_check_intelproducts_currency_exchange_rate
+      config:
+        meta:
+          description: Duplicate check on currency_from_cd + currency_to_cd + currency_exchange_rate_type_cd + exchange_rate_valid_from_dt
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - currency_from_cd
+        - currency_to_cd
+        - currency_exchange_rate_type_cd
+        - exchange_rate_valid_from_dt
   config:
     meta:
       domain: Finance

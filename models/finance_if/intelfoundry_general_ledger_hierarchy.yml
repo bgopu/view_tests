@@ -2,6 +2,60 @@ version: 2
 models:
 - name: intelfoundry_general_ledger_hierarchy
   description: Intel Foundry General Ledger Hierarchy view.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - hierarchy_root_nm
+        - glag_level01_node_cd
+        - glag_level01_node_nm
+        - glag_level01_node_dsc
+        - glag_level02_node_cd
+        - glag_level02_node_nm
+        - glag_level02_node_dsc
+        - glag_level03_node_cd
+        - glag_level03_node_nm
+        - glag_level03_node_dsc
+        - glag_level04_node_cd
+        - glag_level04_node_nm
+        - glag_level04_node_dsc
+        - glag_level05_node_cd
+        - glag_level05_node_nm
+        - glag_level05_node_dsc
+        - glag_level06_node_cd
+        - glag_level06_node_nm
+        - glag_level06_node_dsc
+        - glag_level07_node_cd
+        - glag_level07_node_nm
+        - glag_level07_node_dsc
+        - glag_level08_node_cd
+        - glag_level08_node_nm
+        - glag_level08_node_dsc
+        - glag_level09_node_cd
+        - glag_level09_node_nm
+        - glag_level09_node_dsc
+        - glag_level10_node_cd
+        - glag_level10_node_nm
+        - glag_level10_node_dsc
+        - general_ledger_account_nbr
+        - general_ledger_account_trim_nbr
+        - general_ledger_account_nm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+        - hierarchy_root_cd
+        - finance_hierarchy_id
+  - no_duplicates:
+      name: duplicate_check_intelfoundry_general_ledger_hierarchy
+      config:
+        meta:
+          description: Duplicate check on finance_hierarchy_id + general_ledger_account_nbr
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - finance_hierarchy_id
+        - general_ledger_account_nbr
   config:
     meta:
       domain: Finance

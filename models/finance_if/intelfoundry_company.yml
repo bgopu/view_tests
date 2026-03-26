@@ -2,6 +2,58 @@ version: 2
 models:
 - name: intelfoundry_company
   description: Intel Foundry Company view.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - company_cd
+        - client_id
+        - physical_address_id
+        - company_nm
+        - country_cd
+        - currency_cd
+        - chart_of_account_cd
+        - maximum_exchange_rate_deviation_pct
+        - fiscal_year_variant_cd
+        - company_code_allocation_ind
+        - value_added_tax_registration_nbr
+        - tax_jurisdiction_cd
+        - global_company_cd
+        - field_status_variant_cd
+        - posting_period_variant_cd
+        - fund_field_status_variant_cd
+        - account_offset_method_cd
+        - cost_of_sales_accounting_status_cd
+        - trade_partner_company_cd
+        - company_address_nm
+        - company_addressline_two_nm
+        - company_address_care_of_nm
+        - city_nm
+        - postal_cd
+        - transportation_zone_cd
+        - street_address_txt
+        - street_address_line_two_txt
+        - address_group_cd
+        - telephone_nbr
+        - time_zone_cd
+        - country_subdivision_cd
+        - country_subdivision_nm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+        - country_nm
+        - procedure_cd
+  - no_duplicates:
+      name: duplicate_check_intelfoundry_company
+      config:
+        meta:
+          description: Duplicate check on company_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - company_cd
   config:
     meta:
       domain: Finance
