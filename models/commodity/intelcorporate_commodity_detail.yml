@@ -10,3 +10,37 @@ models:
       legacy_or_iao: IAO
       full_path: cp_master_data.commodity_cp.intelcorporate_commodity_detail
       assignee: Preethi / Purna
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - commodity_cd
+        - commodity_business_area_cd
+        - commodity_business_area_nm
+        - replacement_commodity_cd
+        - commodity_hazardous_regulated_presence_cd
+        - spends_category_cd
+        - spends_category_nm
+        - commodity_governance_lifecycle_data_status_cd
+        - commodity_governance_lifecycle_data_status_nm
+        - commodity_dsc
+        - commodity_anti_corruption_ind
+        - effective_end_dt
+        - effective_start_dt
+        - commodity_potential_capital_ind
+        - commodity_pricing_influenceable_ind
+        - commodity_tangibility_ind
+        - commodity_nm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_commodity_detail
+      config:
+        meta:
+          description: Duplicate check on commodity_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - commodity_cd

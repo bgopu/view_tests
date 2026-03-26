@@ -10,3 +10,22 @@ models:
       legacy_or_iao: IAO
       full_path: cp_master_data.commodity_if.intelfoundry_assignment_category
       assignee: Preethi / Purna
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - account_assignment_category_type_cd
+        - account_assignment_category_type_dsc
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelfoundry_assignment_category
+      config:
+        meta:
+          description: Duplicate check on account_assignment_category_type_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - account_assignment_category_type_cd

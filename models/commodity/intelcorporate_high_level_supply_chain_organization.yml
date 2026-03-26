@@ -10,3 +10,23 @@ models:
       legacy_or_iao: IAO
       full_path: cp_master_data.commodity_cp.intelcorporate_high_level_supply_chain_organization
       assignee: Preethi / Purna
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - high_level_supply_chain_organization_cd
+        - high_level_supply_chain_organization_nm
+        - active_ind
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_high_level_supply_chain_organization
+      config:
+        meta:
+          description: Duplicate check on high_level_supply_chain_organization_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - high_level_supply_chain_organization_cd

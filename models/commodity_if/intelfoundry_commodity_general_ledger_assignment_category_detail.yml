@@ -10,3 +10,33 @@ models:
       legacy_or_iao: IAO
       full_path: cp_master_data.commodity_if.intelfoundry_commodity_general_ledger_assignment_category_detail
       assignee: Preethi / Purna
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - commodity_cd
+        - general_ledger_account_nbr
+        - general_ledger_account_nm
+        - general_ledger_account_dsc
+        - general_ledger_assignment_category_cd
+        - general_ledger_assignment_category_nm
+        - obsolete_data_record
+        - effective_start_dt
+        - effective_end_dt
+        - active_ind
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelfoundry_commodity_general_ledger_assignment_category_detail
+      config:
+        meta:
+          description: Duplicate check on commodity_cd + general_ledger_account_nbr + general_ledger_assignment_category_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - commodity_cd
+        - general_ledger_account_nbr
+        - general_ledger_assignment_category_cd

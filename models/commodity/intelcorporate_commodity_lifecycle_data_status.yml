@@ -10,3 +10,24 @@ models:
       legacy_or_iao: IAO
       full_path: cp_master_data.commodity_cp.intelcorporate_commodity_lifecycle_data_status
       assignee: Preethi / Purna
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - commodity_governance_lifecycle_data_status_cd
+        - commodity_governance_lifecycle_data_status_dsc
+        - commodity_governance_lifecycle_data_status_nm
+        - change_agent_id
+        - change_dtm
+        - create_agent_id
+        - create_dtm
+        - active_ind
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_commodity_lifecycle_data_status
+      config:
+        meta:
+          description: Duplicate check on commodity_governance_lifecycle_data_status_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - commodity_governance_lifecycle_data_status_cd

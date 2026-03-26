@@ -10,3 +10,26 @@ models:
       legacy_or_iao: IAO
       full_path: cp_master_data.commodity_cp.intelcorporate_spends_category_details
       assignee: Preethi / Purna
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - spends_category_cd
+        - spends_category_trim_cd
+        - spends_category_nm
+        - sourcing_organization_cd
+        - sourcing_organization_nm
+        - lifecycle_status_nm
+        - change_dtm
+        - change_agent_id
+        - create_dtm
+        - create_agent_id
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_spends_category_details
+      config:
+        meta:
+          description: Duplicate check on spends_category_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - spends_category_cd

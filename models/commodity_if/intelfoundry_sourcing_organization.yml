@@ -10,3 +10,24 @@ models:
       legacy_or_iao: IAO
       full_path: cp_master_data.commodity_if.intelfoundry_sourcing_organization
       assignee: Preethi / Purna
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - sourcing_organization_cd
+        - sourcing_organization_nm
+        - high_level_supply_chain_organization_cd
+        - active_ind
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelfoundry_sourcing_organization
+      config:
+        meta:
+          description: Duplicate check on sourcing_organization_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - sourcing_organization_cd

@@ -10,3 +10,27 @@ models:
       legacy_or_iao: IAO
       full_path: cp_master_data.commodity_cp.intelcorporate_commodity_business_activity_detail
       assignee: Preethi / Purna
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - commodity_cd
+        - commodity_business_activity_cd
+        - commodity_business_activity_nm
+        - commodity_business_activity_dsc
+        - active_ind
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_commodity_business_activity_detail
+      config:
+        meta:
+          description: Duplicate check on commodity_cd + commodity_business_activity_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - commodity_cd
+        - commodity_business_activity_cd

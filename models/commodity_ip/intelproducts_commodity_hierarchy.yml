@@ -10,3 +10,29 @@ models:
       legacy_or_iao: IAO
       full_path: cp_master_data.commodity_ip.intelproducts_commodity_hierarchy
       assignee: Preethi / Purna
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - commodity_cd
+        - commodity_nm
+        - commodity_pricing_influenceable_ind
+        - effective_start_dt
+        - effective_end_dt
+        - commodity_business_area_nm
+        - spends_category_cd
+        - spends_category_nm
+        - sourcing_organization_cd
+        - sourcing_organization_nm
+        - high_level_supply_chain_organization_cd
+        - high_level_supply_chain_organization_nm
+  - no_duplicates:
+      name: duplicate_check_intelproducts_commodity_hierarchy
+      config:
+        meta:
+          description: Duplicate check on commodity_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - commodity_cd
