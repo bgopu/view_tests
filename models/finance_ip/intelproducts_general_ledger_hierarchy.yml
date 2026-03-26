@@ -63,3 +63,15 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.finance_ip.intelproducts_general_ledger_hierarchy
+
+  - source_count_matches:
+      name: count_check_intelproducts_general_ledger_hierarchy
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT SETNAME FROM cp_master_data.sap_cfin_s4_ingest.hrrp_node
+          )

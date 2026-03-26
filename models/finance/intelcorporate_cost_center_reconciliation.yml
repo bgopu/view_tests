@@ -58,3 +58,16 @@ models:
         column_list:
         - cost_center_cd
         - controlling_area_cd
+
+  - source_count_matches:
+      name: count_check_intelcorporate_cost_center_reconciliation
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT MANDT, KOSTL, KOKRS, DATBI FROM cp_master_data.sap_cfin_s4_ingest.csks
+            WHERE odq_changemode <> 'D'
+          )

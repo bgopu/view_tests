@@ -31,3 +31,16 @@ models:
       arguments:
         column_list:
         - commodity_governance_lifecycle_data_status_cd
+
+  - source_count_matches:
+      name: count_check_intelcorporate_commodity_lifecycle_data_status
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT DISTINCT ZREPSTCD FROM cp_master_data.sap_mdg_s4_ingest.YDS_MDG_COMMODITY_REPSTS_TEXT
+            WHERE SPRAS = 'E'
+          )

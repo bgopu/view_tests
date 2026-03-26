@@ -44,3 +44,16 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.finance_cp.intelcorporate_general_ledger_account
+
+  - source_count_matches:
+      name: count_check_intelcorporate_general_ledger_account
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT MANDT, SAKNR, KTOPL FROM cp_master_data.sap_mdg_s4_ingest.SKA1
+            WHERE odq_changemode <> 'D'
+          )

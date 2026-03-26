@@ -30,3 +30,15 @@ models:
       arguments:
         column_list:
         - high_level_supply_chain_organization_cd
+
+  - source_count_matches:
+      name: count_check_intelfoundry_high_level_supply_chain_organization
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT ZHLSUPLCH FROM cp_master_data.sap_mdg_s4_ingest.ZDS_MDG_HL_SUPCHNORG_ATTR_TEXT
+          )
