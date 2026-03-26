@@ -23,14 +23,6 @@ models:
       arguments:
         column_list:
         - functional_area_cd
-  config:
-    meta:
-      domain: Finance
-      zone: IF
-      release: R3
-      legacy_or_iao: IAO
-      full_path: cp_master_data.finance_if.intelfoundry_functional_area
-
   - source_count_matches:
       name: count_check_intelfoundry_functional_area
       config:
@@ -42,3 +34,15 @@ models:
           SELECT COUNT(*) as source_row_count FROM (
             SELECT MANDT, FKBER FROM cp_master_data.sap_mdg_s4_ingest.tfkb
           )
+
+  config:
+    meta:
+      domain: Finance
+      zone: IF
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_if.intelfoundry_functional_area
+  columns:
+  - name: functional_area_cd
+    tests:
+    - not_null

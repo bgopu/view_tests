@@ -71,3 +71,16 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.supplier_ip.intelproducts_supplier_contacts_consolidated
+  columns:
+  - name: supplier_id
+    tests:
+    - not_null
+  - name: contact_type_cd
+    tests:
+    - not_null
+  - name: effective_start_dtm
+    tests:
+    - not_null
+  - name: supplier_consolidated_contact_role_cd
+    tests:
+    - not_null

@@ -56,3 +56,7 @@ models:
           SELECT COUNT(*) as source_row_count FROM (
             SELECT ZCOMMODTY FROM cp_master_data.sap_mdg_s4_ingest.ZDS_MDG_COMMODITY_ATTR_TEXT
           )
+  columns:
+  - name: commodity_cd
+    tests:
+    - not_null

@@ -68,3 +68,16 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.supplier_ip.intelproducts_supplier_purchase_organization_detail
+  columns:
+  - name: source_system_nm
+    tests:
+    - not_null
+  - name: supplier_id
+    tests:
+    - not_null
+  - name: purchase_organization_cd
+    tests:
+    - not_null
+  - name: effective_start_dtm
+    tests:
+    - not_null

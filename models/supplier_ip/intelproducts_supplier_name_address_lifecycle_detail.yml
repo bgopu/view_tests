@@ -62,3 +62,7 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.supplier_ip.intelproducts_supplier_name_address_lifecycle_detail
+  columns:
+  - name: supplier_id
+    tests:
+    - not_null

@@ -52,3 +52,13 @@ models:
           SELECT COUNT(*) as source_row_count FROM (
             SELECT ZCOMMODTY, YGENLEDAC, YACCTCAT FROM cp_master_data.sap_mdg_s4_ingest.ZDS_MDG_ZCOMGNLED_ATTR_TEXT
           )
+  columns:
+  - name: commodity_cd
+    tests:
+    - not_null
+  - name: general_ledger_account_nbr
+    tests:
+    - not_null
+  - name: general_ledger_assignment_category_cd
+    tests:
+    - not_null

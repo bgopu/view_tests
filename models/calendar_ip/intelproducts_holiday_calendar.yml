@@ -56,3 +56,10 @@ models:
       legacy_or_iao: IAO
       full_path: cp_master_data.calendar_ip.intelproducts_holiday_calendar
       assignee: Preethi / Purna
+  columns:
+  - name: public_holiday_id
+    tests:
+    - not_null
+  - name: public_holiday_calendar_id
+    tests:
+    - not_null

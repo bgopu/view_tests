@@ -70,3 +70,16 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.supplier_ip.intelproducts_physical_address_usage_location_association
+  columns:
+  - name: physical_address_id
+    tests:
+    - not_null
+  - name: address_location_type_cd
+    tests:
+    - not_null
+  - name: address_usage_type_cd
+    tests:
+    - not_null
+  - name: effective_start_dtm
+    tests:
+    - not_null

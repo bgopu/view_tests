@@ -2,14 +2,6 @@ version: 2
 models:
 - name: intelproducts_cost_element
   description: Intel Products Cost Element view.
-  config:
-    meta:
-      domain: Finance
-      zone: IP
-      release: R3
-      legacy_or_iao: IAO
-      full_path: cp_master_data.finance_ip.intelproducts_cost_element
-
   - source_count_matches:
       name: count_check_intelproducts_cost_element
       config:
@@ -21,3 +13,12 @@ models:
           SELECT COUNT(*) as source_row_count FROM (
             SELECT MANDT, KSTAR, KTOPL FROM cp_master_data.sap_cfin_s4_ingest.cska
           )
+
+  config:
+    meta:
+      domain: Finance
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_ip.intelproducts_cost_element
+

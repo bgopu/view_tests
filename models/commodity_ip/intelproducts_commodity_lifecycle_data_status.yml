@@ -44,3 +44,7 @@ models:
             SELECT DISTINCT ZREPSTCD FROM cp_master_data.sap_mdg_s4_ingest.YDS_MDG_COMMODITY_REPSTS_TEXT
             WHERE SPRAS = 'E'
           )
+  columns:
+  - name: commodity_governance_lifecycle_data_status_cd
+    tests:
+    - not_null

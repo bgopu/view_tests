@@ -61,3 +61,10 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.supplier_ip.intelproducts_supplier_standard_carrier_alpha_code_identifier
+  columns:
+  - name: supplier_id
+    tests:
+    - not_null
+  - name: supplier_standard_carrier_alpha_code_id
+    tests:
+    - not_null

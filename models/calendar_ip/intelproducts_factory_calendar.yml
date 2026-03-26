@@ -63,3 +63,10 @@ models:
       legacy_or_iao: IAO
       full_path: cp_master_data.calendar_ip.intelproducts_factory_calendar
       assignee: Preethi / Purna
+  columns:
+  - name: factory_calendar_cd
+    tests:
+    - not_null
+  - name: calendar_year_from_nbr
+    tests:
+    - not_null

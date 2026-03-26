@@ -69,3 +69,19 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.supplier_ip.intelproducts_supplier_diversity_program_association_detail
+  columns:
+  - name: supplier_id
+    tests:
+    - not_null
+  - name: supplier_diversity_classification_program_cd
+    tests:
+    - not_null
+  - name: supplier_diversity_data_source_organization_cd
+    tests:
+    - not_null
+  - name: trusted_source_cd
+    tests:
+    - not_null
+  - name: third_party_data_effective_start_dtm
+    tests:
+    - not_null

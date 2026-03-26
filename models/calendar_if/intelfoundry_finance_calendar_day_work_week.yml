@@ -48,3 +48,10 @@ models:
       legacy_or_iao: IAO
       full_path: cp_master_data.calendar_if.intelfoundry_finance_calendar_day_work_week
       assignee: Preethi / Purna
+  columns:
+  - name: calendar_dt
+    tests:
+    - not_null
+  - name: fiscal_year_variant_desc
+    tests:
+    - not_null

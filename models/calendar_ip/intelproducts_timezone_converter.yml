@@ -17,6 +17,16 @@ models:
         - daylight_saving_time_difference_val
         - daylight_saving_time_rule_cd
         - timezone_active_ind
+  - no_duplicates:
+      name: duplicate_check_intelproducts_timezone_converter
+      config:
+        meta:
+          description: Duplicate check on timezone_cd, timezone_rule_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - timezone_cd
+        - timezone_rule_cd
   - source_count_matches:
       name: count_check_intelproducts_timezone_converter
       config:
@@ -34,3 +44,7 @@ models:
       legacy_or_iao: IAO
       full_path: cp_master_data.calendar_ip.intelproducts_timezone_converter
       assignee: Preethi / Purna
+  columns:
+  - name: timezone_cd
+    tests:
+    - not_null

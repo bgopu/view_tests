@@ -67,3 +67,13 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.supplier_ip.intelproducts_supplier_country_tax_association_detail
+  columns:
+  - name: supplier_id
+    tests:
+    - not_null
+  - name: country_tax_type_cd
+    tests:
+    - not_null
+  - name: effective_start_dtm
+    tests:
+    - not_null

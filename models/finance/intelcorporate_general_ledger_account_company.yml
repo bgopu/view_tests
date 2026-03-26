@@ -50,14 +50,6 @@ models:
         column_list:
         - general_ledger_account_nbr
         - company_cd
-  config:
-    meta:
-      domain: Finance
-      zone: CP
-      release: R3
-      legacy_or_iao: IAO
-      full_path: cp_master_data.finance_cp.intelcorporate_general_ledger_account_company
-
   - source_count_matches:
       name: count_check_intelcorporate_general_ledger_account_company
       config:
@@ -70,3 +62,18 @@ models:
             SELECT MANDT, SAKNR, BUKRS FROM cp_master_data.sap_mdg_s4_ingest.skb1
             WHERE odq_changemode <> 'D'
           )
+
+  config:
+    meta:
+      domain: Finance
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_cp.intelcorporate_general_ledger_account_company
+  columns:
+  - name: general_ledger_account_nbr
+    tests:
+    - not_null
+  - name: company_cd
+    tests:
+    - not_null

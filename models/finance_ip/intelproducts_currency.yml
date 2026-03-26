@@ -28,14 +28,6 @@ models:
       arguments:
         column_list:
         - currency_cd
-  config:
-    meta:
-      domain: Finance
-      zone: IP
-      release: R3
-      legacy_or_iao: IAO
-      full_path: cp_master_data.finance_ip.intelproducts_currency
-
   - source_count_matches:
       name: count_check_intelproducts_currency
       config:
@@ -47,3 +39,15 @@ models:
           SELECT COUNT(*) as source_row_count FROM (
             SELECT WAERS FROM cp_master_data.sap_mdg_s4_ingest.tcurc
           )
+
+  config:
+    meta:
+      domain: Finance
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_ip.intelproducts_currency
+  columns:
+  - name: currency_cd
+    tests:
+    - not_null

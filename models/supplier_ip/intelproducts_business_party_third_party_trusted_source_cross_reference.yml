@@ -54,3 +54,16 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.supplier_ip.intelproducts_business_party_third_party_trusted_source_cross_reference
+  columns:
+  - name: supplier_id
+    tests:
+    - not_null
+  - name: trusted_source_cd
+    tests:
+    - not_null
+  - name: third_party_trusted_source_identifier_cd
+    tests:
+    - not_null
+  - name: effective_start_dtm
+    tests:
+    - not_null

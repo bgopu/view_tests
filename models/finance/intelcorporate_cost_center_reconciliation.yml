@@ -2,6 +2,26 @@ version: 2
 models:
 - name: intelcorporate_cost_center_reconciliation
   description: Intel Corporate Cost Center Reconciliation (R3) view.
+  - source_count_matches:
+      name: count_check_intelcorporate_cost_center_reconciliation
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT MANDT, KOSTL, KOKRS, DATBI FROM cp_master_data.sap_cfin_s4_ingest.csks
+            WHERE odq_changemode <> 'D'
+          )
+  columns:
+  - name: cost_center_cd
+    tests:
+    - not_null
+  - name: controlling_area_cd
+    tests:
+    - not_null
+
   config:
     meta:
       domain: Finance
@@ -59,15 +79,3 @@ models:
         - cost_center_cd
         - controlling_area_cd
 
-  - source_count_matches:
-      name: count_check_intelcorporate_cost_center_reconciliation
-      config:
-        meta:
-          description: Count check between source and target
-          test_category: count_check
-      arguments:
-        source_count_sql: |
-          SELECT COUNT(*) as source_row_count FROM (
-            SELECT MANDT, KOSTL, KOKRS, DATBI FROM cp_master_data.sap_cfin_s4_ingest.csks
-            WHERE odq_changemode <> 'D'
-          )

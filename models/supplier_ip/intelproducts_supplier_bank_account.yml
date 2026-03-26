@@ -64,3 +64,16 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.supplier_ip.intelproducts_supplier_bank_account
+  columns:
+  - name: supplier_id
+    tests:
+    - not_null
+  - name: bank_key_cd
+    tests:
+    - not_null
+  - name: supplier_bank_account_sequence_nbr
+    tests:
+    - not_null
+  - name: effective_start_dtm
+    tests:
+    - not_null

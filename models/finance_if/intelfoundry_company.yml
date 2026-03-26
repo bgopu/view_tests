@@ -54,14 +54,6 @@ models:
       arguments:
         column_list:
         - company_cd
-  config:
-    meta:
-      domain: Finance
-      zone: IF
-      release: R3
-      legacy_or_iao: IAO
-      full_path: cp_master_data.finance_if.intelfoundry_company
-
   - source_count_matches:
       name: count_check_intelfoundry_company
       config:
@@ -73,3 +65,15 @@ models:
           SELECT COUNT(*) as source_row_count FROM (
             SELECT MANDT, BUKRS FROM cp_master_data.sap_mdg_s4_ingest.T001
           )
+
+  config:
+    meta:
+      domain: Finance
+      zone: IF
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_if.intelfoundry_company
+  columns:
+  - name: company_cd
+    tests:
+    - not_null

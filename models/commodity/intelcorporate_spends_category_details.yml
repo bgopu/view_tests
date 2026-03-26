@@ -45,3 +45,7 @@ models:
           SELECT COUNT(*) as source_row_count FROM (
             SELECT ZSPNDSCAT FROM cp_master_data.sap_mdg_s4_ingest.ZDS_MDG_SPENDS_CAT_ATTR_TEXT
           )
+  columns:
+  - name: spends_category_cd
+    tests:
+    - not_null

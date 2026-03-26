@@ -2,6 +2,25 @@ version: 2
 models:
 - name: intelcorporate_cost_element_reconciliation
   description: Intel Corporate Cost Element Reconciliation view.
+  - source_count_matches:
+      name: count_check_intelcorporate_cost_element_reconciliation
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT MANDT, KSTAR, KTOPL FROM cp_master_data.sap_cfin_s4_ingest.cska
+          )
+  columns:
+  - name: cost_element_nbr
+    tests:
+    - not_null
+  - name: chart_of_accounts_cd
+    tests:
+    - not_null
+
   config:
     meta:
       domain: Finance
@@ -38,14 +57,3 @@ models:
         - cost_element_nbr
         - chart_of_accounts_cd
 
-  - source_count_matches:
-      name: count_check_intelcorporate_cost_element_reconciliation
-      config:
-        meta:
-          description: Count check between source and target
-          test_category: count_check
-      arguments:
-        source_count_sql: |
-          SELECT COUNT(*) as source_row_count FROM (
-            SELECT MANDT, KSTAR, KTOPL FROM cp_master_data.sap_cfin_s4_ingest.cska
-          )

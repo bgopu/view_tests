@@ -55,14 +55,6 @@ models:
       arguments:
         column_list:
         - finance_hierarchy_id
-  config:
-    meta:
-      domain: Finance
-      zone: CP
-      release: R3
-      legacy_or_iao: IAO
-      full_path: cp_master_data.finance_cp.intelcorporate_general_ledger_hierarchy
-
   - source_count_matches:
       name: count_check_intelcorporate_general_ledger_hierarchy
       config:
@@ -74,3 +66,15 @@ models:
           SELECT COUNT(*) as source_row_count FROM (
             SELECT SETNAME FROM cp_master_data.sap_cfin_s4_ingest.hrrp_node
           )
+
+  config:
+    meta:
+      domain: Finance
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_cp.intelcorporate_general_ledger_hierarchy
+  columns:
+  - name: finance_hierarchy_id
+    tests:
+    - not_null

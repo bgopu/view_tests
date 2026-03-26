@@ -40,14 +40,6 @@ models:
         - currency_to_cd
         - currency_exchange_rate_type_cd
         - exchange_rate_valid_from_dt
-  config:
-    meta:
-      domain: Finance
-      zone: IP
-      release: R3
-      legacy_or_iao: IAO
-      full_path: cp_master_data.finance_ip.intelproducts_currency_exchange_rate
-
   - source_count_matches:
       name: count_check_intelproducts_currency_exchange_rate
       config:
@@ -59,3 +51,24 @@ models:
           SELECT COUNT(*) as source_row_count FROM (
             SELECT KURST, FCURR, TCURR, GDATU FROM cp_master_data.sap_mdg_s4_ingest.TCURR
           )
+
+  config:
+    meta:
+      domain: Finance
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_ip.intelproducts_currency_exchange_rate
+  columns:
+  - name: currency_from_cd
+    tests:
+    - not_null
+  - name: currency_to_cd
+    tests:
+    - not_null
+  - name: currency_exchange_rate_type_cd
+    tests:
+    - not_null
+  - name: exchange_rate_valid_from_dt
+    tests:
+    - not_null

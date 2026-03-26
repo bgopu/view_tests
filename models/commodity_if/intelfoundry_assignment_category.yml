@@ -41,3 +41,7 @@ models:
           SELECT COUNT(*) as source_row_count FROM (
             SELECT YACCTCAT FROM cp_master_data.sap_mdg_s4_ingest.ZDS_ITR_ZACCTCAT_ATTR_TEXT
           )
+  columns:
+  - name: account_assignment_category_type_cd
+    tests:
+    - not_null

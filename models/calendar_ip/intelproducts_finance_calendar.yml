@@ -77,3 +77,7 @@ models:
       legacy_or_iao: IAO
       full_path: cp_master_data.calendar_ip.intelproducts_finance_calendar
       assignee: Preethi / Purna
+  columns:
+  - name: calendar_dt
+    tests:
+    - not_null

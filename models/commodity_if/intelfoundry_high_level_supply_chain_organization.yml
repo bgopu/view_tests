@@ -42,3 +42,7 @@ models:
           SELECT COUNT(*) as source_row_count FROM (
             SELECT ZHLSUPLCH FROM cp_master_data.sap_mdg_s4_ingest.ZDS_MDG_HL_SUPCHNORG_ATTR_TEXT
           )
+  columns:
+  - name: high_level_supply_chain_organization_cd
+    tests:
+    - not_null

@@ -67,3 +67,16 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.supplier_ip.intelproducts_supplier_segmentation_detail
+  columns:
+  - name: supplier_id
+    tests:
+    - not_null
+  - name: sourcing_organization_cd
+    tests:
+    - not_null
+  - name: supplier_segment_classification_nm
+    tests:
+    - not_null
+  - name: supplier_segment_effective_start_dtm
+    tests:
+    - not_null

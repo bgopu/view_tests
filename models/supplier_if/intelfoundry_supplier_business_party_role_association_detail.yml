@@ -57,3 +57,13 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.supplier_if.intelfoundry_supplier_business_party_role_association_detail
+  columns:
+  - name: supplier_id
+    tests:
+    - not_null
+  - name: business_party_role_nm
+    tests:
+    - not_null
+  - name: effective_start_dtm
+    tests:
+    - not_null

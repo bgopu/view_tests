@@ -46,3 +46,10 @@ models:
           SELECT COUNT(*) as source_row_count FROM (
             SELECT ZCOMMODTY, ZBUSACT FROM cp_master_data.sap_mdg_s4_ingest.ZDS_MDG_COMM_BUSACT_USG_ATTR
           )
+  columns:
+  - name: commodity_cd
+    tests:
+    - not_null
+  - name: commodity_business_activity_cd
+    tests:
+    - not_null

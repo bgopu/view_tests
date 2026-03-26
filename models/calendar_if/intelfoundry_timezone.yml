@@ -40,3 +40,7 @@ models:
       legacy_or_iao: IAO
       full_path: cp_master_data.calendar_if.intelfoundry_timezone
       assignee: Preethi / Purna
+  columns:
+  - name: timezone_cd
+    tests:
+    - not_null
