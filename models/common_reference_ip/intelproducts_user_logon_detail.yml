@@ -2,6 +2,44 @@ version: 2
 models:
 - name: intelproducts_user_logon_detail
   description: Intel Products User Logon Detail view.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - application_client_id
+        - logon_user_nm
+        - user_type_cd
+        - user_group_nm
+        - create_dt
+        - logon_dt
+        - logon_tm
+        - source_system_nm
+  - no_duplicates:
+      name: duplicate_check_intelproducts_user_logon_detail
+      config:
+        meta:
+          description: Duplicate check on application_client_id + logon_user_nm + source_system_nm
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - application_client_id
+        - logon_user_nm
+        - source_system_nm
+  - source_count_matches:
+      name: count_check_intelproducts_user_logon_detail
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT MANDT, BNAME FROM cp_master_data.sap_mdg_s4_ingest.usr02
+            UNION ALL
+            SELECT MANDT, BNAME FROM cp_master_data.sap_cfin_s4_ingest.usr02
+            UNION ALL
+            SELECT MANDT, BNAME FROM cp_master_data.sap_gts_e4h_ingest.usr02
+          )
   config:
     meta:
       domain: Common Reference
@@ -10,3 +48,7 @@ models:
       legacy_or_iao: IAO
       full_path: cp_master_data.common_reference_ip.intelproducts_user_logon_detail
       assignee: Preethi / Purna
+  columns:
+  - name: application_client_id
+    tests:
+    - not_null
