@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelfoundry_general_ledger_hierarchy
+  description: Intel Foundry General Ledger Hierarchy view.
+  config:
+    meta:
+      domain: Finance
+      zone: IF
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_if.intelfoundry_general_ledger_hierarchy

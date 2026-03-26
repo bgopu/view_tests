@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelproducts_cost_center
+  description: Intel Products Cost Center view.
+  config:
+    meta:
+      domain: Finance
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_ip.intelproducts_cost_center

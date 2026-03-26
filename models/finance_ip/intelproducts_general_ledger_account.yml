@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelproducts_general_ledger_account
+  description: Intel Products General Ledger Account view.
+  config:
+    meta:
+      domain: Finance
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_ip.intelproducts_general_ledger_account

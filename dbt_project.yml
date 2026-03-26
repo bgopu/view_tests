@@ -51,6 +51,12 @@ models:
       +schema: common_reference_if
     common_reference_ip:
       +schema: common_reference_ip
+    finance:
+      +schema: finance_cp
+    finance_if:
+      +schema: finance_if
+    finance_ip:
+      +schema: finance_ip
     item:
       +schema: item_cp
 

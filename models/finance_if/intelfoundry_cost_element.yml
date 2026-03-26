@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelfoundry_cost_element
+  description: Intel Foundry Cost Element view.
+  config:
+    meta:
+      domain: Finance
+      zone: IF
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_if.intelfoundry_cost_element
