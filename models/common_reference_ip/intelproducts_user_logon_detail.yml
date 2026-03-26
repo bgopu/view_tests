@@ -8,5 +8,5 @@ models:
       zone: IP
       release: R3
       legacy_or_iao: IAO
-      full_path: cp_master_data.common_ref_ip.intelproducts_user_logon_detail
+      full_path: cp_master_data.common_reference_ip.intelproducts_user_logon_detail
       assignee: Preethi / Purna

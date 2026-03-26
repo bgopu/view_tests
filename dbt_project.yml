@@ -45,12 +45,12 @@ models:
       +schema: commodity_if
     commodity_ip:
       +schema: commodity_ip
-    common_ref:
-      +schema: common_ref_cp
-    common_ref_if:
-      +schema: common_ref_if
-    common_ref_ip:
-      +schema: common_ref_ip
+    common_reference:
+      +schema: common_reference_cp
+    common_reference_if:
+      +schema: common_reference_if
+    common_reference_ip:
+      +schema: common_reference_ip
     item:
       +schema: item_cp
 
