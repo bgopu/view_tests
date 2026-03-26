@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelcorporate_company_geo_hierarchy
+  description: Intel Corporate Company Geo Hierarchy view.
+  config:
+    meta:
+      domain: Finance
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_cp.intelcorporate_company_geo_hierarchy

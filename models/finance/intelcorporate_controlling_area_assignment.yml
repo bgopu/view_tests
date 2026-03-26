@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelcorporate_controlling_area_assignment
+  description: Intel Corporate Controlling Area Assignment view.
+  config:
+    meta:
+      domain: Finance
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_cp.intelcorporate_controlling_area_assignment

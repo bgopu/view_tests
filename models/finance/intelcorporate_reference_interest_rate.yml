@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelcorporate_reference_interest_rate
+  description: Intel Corporate Reference Interest Rate view.
+  config:
+    meta:
+      domain: Finance
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_cp.intelcorporate_reference_interest_rate

@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelcorporate_house_bank_account_detail
+  description: Intel Corporate House Bank Account Detail view.
+  config:
+    meta:
+      domain: Finance
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_cp.intelcorporate_house_bank_account_detail

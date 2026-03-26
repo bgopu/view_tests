@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelproducts_currency_exchange_rate_local
+  description: Intel Products Currency Exchange Rate Local view.
+  config:
+    meta:
+      domain: Finance
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_ip.intelproducts_currency_exchange_rate_local

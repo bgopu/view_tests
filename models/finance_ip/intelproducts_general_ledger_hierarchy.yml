@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelproducts_general_ledger_hierarchy
+  description: Intel Products General Ledger Hierarchy view.
+  config:
+    meta:
+      domain: Finance
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_ip.intelproducts_general_ledger_hierarchy

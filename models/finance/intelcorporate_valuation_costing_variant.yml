@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelcorporate_valuation_costing_variant
+  description: Intel Corporate Valuation Costing Variant view.
+  config:
+    meta:
+      domain: Finance
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_cp.intelcorporate_valuation_costing_variant

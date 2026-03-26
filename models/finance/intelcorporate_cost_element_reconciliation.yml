@@ -1,0 +1,11 @@
+version: 2
+models:
+- name: intelcorporate_cost_element_reconciliation
+  description: Intel Corporate Cost Element Reconciliation view.
+  config:
+    meta:
+      domain: Finance
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_cp.intelcorporate_cost_element_reconciliation
