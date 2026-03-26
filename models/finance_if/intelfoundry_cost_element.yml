@@ -2,6 +2,34 @@ version: 2
 models:
 - name: intelfoundry_cost_element
   description: Intel Foundry Cost Element view.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - client_id
+        - cost_element_nbr
+        - chart_of_accounts_cd
+        - cost_element_nm
+        - cost_element_dsc
+        - cost_element_type_cd
+        - cost_element_valid_to_dt
+        - cost_element_valid_from_dt
+        - controlling_area_cd
+        - source_sys_nm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelfoundry_cost_element
+      config:
+        meta:
+          description: Duplicate check on cost_element_nbr + chart_of_accounts_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - cost_element_nbr
+        - chart_of_accounts_cd
   - source_count_matches:
       name: count_check_intelfoundry_cost_element
       config:
@@ -13,7 +41,6 @@ models:
           SELECT COUNT(*) as source_row_count FROM (
             SELECT MANDT, KSTAR, KTOPL FROM cp_master_data.sap_cfin_s4_ingest.cska
           )
-
   config:
     meta:
       domain: Finance
@@ -21,4 +48,10 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.finance_if.intelfoundry_cost_element
-
+  columns:
+  - name: cost_element_nbr
+    tests:
+    - not_null
+  - name: chart_of_accounts_cd
+    tests:
+    - not_null
