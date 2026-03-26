@@ -1,0 +1,31 @@
+version: 2
+models:
+- name: intelcorporate_functional_area
+  description: Intel Corporate Functional Area view.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - client_id
+        - functional_area_cd
+        - functional_area_nm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_functional_area
+      config:
+        meta:
+          description: Duplicate check on functional_area_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - functional_area_cd
+  config:
+    meta:
+      domain: Finance
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_cp.intelcorporate_functional_area

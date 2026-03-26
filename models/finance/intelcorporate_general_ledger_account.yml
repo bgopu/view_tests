@@ -1,0 +1,46 @@
+version: 2
+models:
+- name: intelcorporate_general_ledger_account
+  description: Intel Corporate General Ledger Account view.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - client_id
+        - chart_of_account_cd
+        - general_ledger_account_nbr
+        - general_ledger_account_trim_nbr
+        - general_ledger_account_nm
+        - general_ledger_account_dsc
+        - general_ledger_account_group_cd
+        - balance_sheet_account_ind
+        - profit_and_loss_statement_account_type_ind
+        - account_active_ind
+        - posting_locked_ind
+        - functional_area_cd
+        - general_ledger_account_type_cd
+        - general_ledger_account_create_agent_id
+        - general_ledger_account_create_dt
+        - general_ledger_account_change_dtm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_general_ledger_account
+      config:
+        meta:
+          description: Duplicate check on general_ledger_account_nbr + chart_of_account_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - general_ledger_account_nbr
+        - chart_of_account_cd
+  config:
+    meta:
+      domain: Finance
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_cp.intelcorporate_general_ledger_account

@@ -9,3 +9,31 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.finance_cp.intelcorporate_cost_element_reconciliation
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - client_id
+        - cost_element_nbr
+        - chart_of_accounts_cd
+        - cost_element_nm
+        - cost_element_dsc
+        - cost_element_type_cd
+        - cost_element_valid_to_dt
+        - cost_element_valid_from_dt
+        - controlling_area_cd
+        - source_sys_nm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_cost_element_reconciliation
+      config:
+        meta:
+          description: Duplicate check on cost_element_nbr + chart_of_accounts_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - cost_element_nbr
+        - chart_of_accounts_cd

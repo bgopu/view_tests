@@ -9,3 +9,52 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.finance_cp.intelcorporate_cost_center_reconciliation
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - client_id
+        - cost_center_cd
+        - cost_center_nm
+        - cost_center_effective_end_dt
+        - company_cd
+        - controlling_area_cd
+        - profit_center_cd
+        - cost_center_dsc
+        - cost_center_effective_start_dt
+        - currency_cd
+        - cost_center_actual_secondary_lock_ind
+        - cost_center_actual_revenue_lock_ind
+        - cost_center_commit_lock_ind
+        - cost_center_planned_secondary_lock_ind
+        - cost_center_planned_revenue_lock_ind
+        - cost_center_actual_primary_lock_ind
+        - cost_center_planned_primary_lock_ind
+        - primary_key_object_nbr
+        - cost_center_type_cd
+        - cost_center_area_cd
+        - functional_area_cd
+        - owning_department_cd
+        - cost_center_trim_cd
+        - profit_center_trim_cd
+        - replacement_cost_center_cd
+        - permitted_allocation_type_cd
+        - consumption_quantity_recording_ind
+        - cost_center_type_dsc
+        - source_sys_nm
+        - transfer_pricing_contract_category_nm
+        - technode_module
+        - create_dtm
+        - create_agent_id
+        - change_dtm
+        - change_agent_id
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_cost_center_reconciliation
+      config:
+        meta:
+          description: Duplicate check on cost_center_cd + controlling_area_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - cost_center_cd
+        - controlling_area_cd

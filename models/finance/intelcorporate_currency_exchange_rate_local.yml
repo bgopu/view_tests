@@ -1,0 +1,44 @@
+version: 2
+models:
+- name: intelcorporate_currency_exchange_rate_local
+  description: Intel Corporate Currency Exchange Rate Local view.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - client_id
+        - currency_from_cd
+        - currency_to_cd
+        - currency_exchange_rate_type_cd
+        - exchange_rate_valid_from_dt
+        - exchange_rate_valid_to_dt
+        - exchange_rate_pct
+        - currency_from_factor_qty
+        - currency_to_factor_qty
+        - inverse_calculated_ind
+        - reference_currency_cd
+        - currency_international_standards_organization_cd
+        - create_dtm
+        - create_agent_id
+        - change_dtm
+        - change_agent_id
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_currency_exchange_rate_local
+      config:
+        meta:
+          description: Duplicate check on currency_from_cd + currency_to_cd + currency_exchange_rate_type_cd + exchange_rate_valid_from_dt
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - currency_from_cd
+        - currency_to_cd
+        - currency_exchange_rate_type_cd
+        - exchange_rate_valid_from_dt
+  config:
+    meta:
+      domain: Finance
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_cp.intelcorporate_currency_exchange_rate_local

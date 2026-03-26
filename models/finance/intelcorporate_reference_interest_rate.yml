@@ -9,3 +9,25 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.finance_cp.intelcorporate_reference_interest_rate
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - client_id
+        - reference_interest_rate_cd
+        - reference_interest_rate_valid_from_dt
+        - reference_interest_rate_nm
+        - reference_interest_rate_pct
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_reference_interest_rate
+      config:
+        meta:
+          description: Duplicate check on reference_interest_rate_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - reference_interest_rate_cd

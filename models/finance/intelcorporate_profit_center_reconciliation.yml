@@ -9,3 +9,30 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.finance_cp.intelcorporate_profit_center_reconciliation
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - client_id
+        - profit_center_cd
+        - profit_center_trim_cd
+        - profit_center_nm
+        - profit_center_dsc
+        - profit_center_valid_from_dt
+        - profit_center_valid_to_dt
+        - controlling_area_cd
+        - profit_center_lock_ind
+        - source_sys_nm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_profit_center_reconciliation
+      config:
+        meta:
+          description: Duplicate check on profit_center_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - profit_center_cd

@@ -9,3 +9,41 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.finance_cp.intelcorporate_company_reconciliation
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - client_id
+        - company_cd
+        - company_nm
+        - currency_cd
+        - value_added_tax_registration_nbr
+        - global_company_cd
+        - fiscal_year_variant_cd
+        - tax_jurisdiction_cd
+        - posting_period_variant_cd
+        - maximum_exchange_rate_deviation_pct
+        - fund_field_status_variant_cd
+        - chart_of_accounts_cd
+        - city_nm
+        - company_code_allocation_ind
+        - cost_of_sales_accounting_status_cd
+        - field_status_variant_cd
+        - country_cd
+        - physical_address_id
+        - account_offset_method_cd
+        - trade_partner_company_cd
+        - source_sys_nm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_company_reconciliation
+      config:
+        meta:
+          description: Duplicate check on company_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - company_cd

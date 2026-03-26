@@ -9,3 +9,39 @@ models:
       release: R3
       legacy_or_iao: IAO
       full_path: cp_master_data.finance_cp.intelcorporate_company_geo_hierarchy
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - client_id
+        - company_geo_hierarchy_id
+        - company_geo_hierarchy_class_cd
+        - company_geo_hierarchy_class_nm
+        - company_geo_hierarchy_root_cd
+        - company_geo_hierarchy_root_nm
+        - company_geo_hierarchy_valid_from
+        - company_geo_hierarchy_valid_to
+        - company_geo_cd
+        - company_geo_nm
+        - company_geo_dsc
+        - company_geo_region_cd
+        - company_geo_region_nm
+        - company_geo_region_dsc
+        - company_geo_country_cd
+        - company_geo_country_nm
+        - company_geo_country_dsc
+        - company_cd
+        - company_nm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_company_geo_hierarchy
+      config:
+        meta:
+          description: Duplicate check on company_geo_hierarchy_id
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - company_geo_hierarchy_id

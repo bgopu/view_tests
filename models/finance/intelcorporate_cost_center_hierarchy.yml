@@ -1,0 +1,61 @@
+version: 2
+models:
+- name: intelcorporate_cost_center_hierarchy
+  description: Intel Corporate Cost Center Hierarchy view.
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - client_id
+        - finance_hierarchy_id
+        - finance_hierarchy_class_cd
+        - finance_hierarchy_class_nm
+        - cost_center_hierarchy_root_cd
+        - cost_center_hierarchy_root_nm
+        - fiscal_year_nbr
+        - fiscal_month_nbr
+        - finance_hierarchy_valid_to
+        - finance_hierarchy_valid_from
+        - supergroup_cd
+        - supergroup_nm
+        - supergroup_dsc
+        - group_cd
+        - group_nm
+        - group_dsc
+        - division_cd
+        - division_nm
+        - division_dsc
+        - subdivision_cd
+        - subdivision_nm
+        - subdivision_dsc
+        - cost_center_rollup_cd
+        - cost_center_rollup_dsc
+        - cost_center_rollup_two_cd
+        - cost_center_rollup_two_dsc
+        - cost_center_rollup_three_cd
+        - cost_center_rollup_three_dsc
+        - cost_center_cd
+        - cost_center_trim_cd
+        - cost_center_nm
+        - cost_center_dsc
+        - cost_center_company_cd
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_cost_center_hierarchy
+      config:
+        meta:
+          description: Duplicate check on finance_hierarchy_id
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - finance_hierarchy_id
+  config:
+    meta:
+      domain: Finance
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.finance_cp.intelcorporate_cost_center_hierarchy
