@@ -1,0 +1,12 @@
+version: 2
+models:
+- name: intelfoundry_user_logon_detail
+  description: Intel Foundry User Logon Detail view.
+  config:
+    meta:
+      domain: Common Reference
+      zone: IF
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.common_ref_if.intelfoundry_user_logon_detail
+      assignee: Preethi / Purna

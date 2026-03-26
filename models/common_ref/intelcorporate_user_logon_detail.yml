@@ -1,0 +1,12 @@
+version: 2
+models:
+- name: intelcorporate_user_logon_detail
+  description: Intel Corporate User Logon Detail view.
+  config:
+    meta:
+      domain: Common Reference
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.common_ref_cp.intelcorporate_user_logon_detail
+      assignee: Preethi / Purna

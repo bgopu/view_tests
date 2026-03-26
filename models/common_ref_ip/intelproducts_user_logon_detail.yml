@@ -1,0 +1,12 @@
+version: 2
+models:
+- name: intelproducts_user_logon_detail
+  description: Intel Products User Logon Detail view.
+  config:
+    meta:
+      domain: Common Reference
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.common_ref_ip.intelproducts_user_logon_detail
+      assignee: Preethi / Purna
