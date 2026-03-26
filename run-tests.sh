@@ -466,9 +466,88 @@ rm -rf "$TMPDIR"
 echo "Report generated: $(pwd)/$REPORT_FILE"
 echo "Summary: Total=$TOTAL_TESTS Pass=$PASS_COUNT Error=$ERROR_COUNT Warn=$WARN_COUNT"
 
+# Regenerate the test-coverage issues xlsx so it reflects the latest state
+XLSX_FILE="docs/View_Test_Coverage_Issues.xlsx"
+python3 - <<'PYEOF'
+import openpyxl, os
+from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
+from openpyxl.utils import get_column_letter
+from datetime import date
+
+wb = openpyxl.Workbook()
+ws = wb.active
+ws.title = 'Test Coverage Issues'
+
+hdr_fill  = PatternFill('solid', fgColor='1F4E79')
+hdr_font  = Font(bold=True, color='FFFFFF', size=11)
+miss_fill = PatternFill('solid', fgColor='FCE4D6')
+ok_fill   = PatternFill('solid', fgColor='E2EFDA')
+thin   = Border(left=Side(style='thin'), right=Side(style='thin'), top=Side(style='thin'), bottom=Side(style='thin'))
+center = Alignment(horizontal='center', vertical='center', wrap_text=True)
+
+headers = ['Domain', 'Zone', 'View Name', 'Columns Exist', 'Source Count', 'Duplicates Check', 'Not Null', 'Status', 'Reason']
+for c, h in enumerate(headers, 1):
+    cell = ws.cell(row=1, column=c, value=h)
+    cell.fill = hdr_fill; cell.font = hdr_font; cell.alignment = center; cell.border = thin
+
+rows = []
+for root, dirs, files in os.walk('models'):
+    for f in sorted(files):
+        if not f.endswith('.yml'):
+            continue
+        path = os.path.join(root, f)
+        content = open(path, encoding='utf-8').read()
+        has_col = 'Y' if 'expect_columns_to_exist' in content else 'N'
+        has_src = 'Y' if 'source_count_matches'    in content else 'N'
+        has_dup = 'Y' if 'no_duplicates'           in content else 'N'
+        has_nn  = 'Y' if 'not_null'                in content else 'N'
+        folder = path.replace('\\', '/').split('/')[1] if '/' in path.replace('\\', '/') else ''
+        view   = f.replace('.yml', '')
+        domain = folder.replace('_if','').replace('_ip','').replace('_',' ').title().strip()
+        zone   = 'IF' if folder.endswith('_if') else ('IP' if folder.endswith('_ip') else 'CP')
+        status = 'OK' if all(x == 'Y' for x in [has_col, has_src, has_dup, has_nn]) else 'MISSING'
+        reason = '' if status == 'OK' else 'No mapping document available'
+        rows.append((domain, zone, view, has_col, has_src, has_dup, has_nn, status, reason))
+
+rows.sort(key=lambda x: (x[7], x[0], x[1], x[2]))
+
+for r, row in enumerate(rows, 2):
+    for c, val in enumerate(row, 1):
+        cell = ws.cell(row=r, column=c, value=val)
+        cell.border = thin
+        cell.alignment = Alignment(horizontal='center' if c in [2,4,5,6,7,8] else 'left', vertical='center', wrap_text=True)
+        if row[7] == 'MISSING':
+            cell.fill = miss_fill
+        elif c in [4,5,6,7]:
+            cell.fill = ok_fill
+
+for i, w in enumerate([18, 6, 60, 16, 16, 18, 12, 12, 35], 1):
+    ws.column_dimensions[get_column_letter(i)].width = w
+ws.row_dimensions[1].height = 30
+ws.freeze_panes = 'A2'
+
+ws2 = wb.create_sheet('Summary')
+ws2['A1'] = 'Test Coverage Summary'
+ws2['A1'].font = Font(bold=True, size=14)
+ws2['A3'] = 'Generated:'; ws2['B3'] = str(date.today())
+ws2['A5'] = 'Metric';     ws2['B5'] = 'Count'
+for cell in [ws2['A5'], ws2['B5']]:
+    cell.fill = hdr_fill; cell.font = hdr_font; cell.alignment = center; cell.border = thin
+total   = len(rows)
+missing = sum(1 for r in rows if r[7] == 'MISSING')
+for i, (label, val) in enumerate([('Total views', total), ('Fully covered (all 4 tests)', total - missing), ('Missing tests (no mapping doc)', missing)], 6):
+    ws2.cell(row=i, column=1, value=label).border = thin
+    ws2.cell(row=i, column=2, value=val).border = thin
+ws2.column_dimensions['A'].width = 35
+ws2.column_dimensions['B'].width = 12
+
+wb.save('docs/View_Test_Coverage_Issues.xlsx')
+PYEOF
+
 # Send email — convert all paths to absolute Windows paths for Outlook/PowerShell
 REPORT_FILE_WIN=$(cygpath -w "$(pwd)/$REPORT_FILE")
 LOG_FILE_WIN=$(cygpath -w "$(pwd)/$LOG_FILE")
+XLSX_FILE_WIN=$(cygpath -w "$(pwd)/$XLSX_FILE")
 powershell.exe -ExecutionPolicy Bypass -Command "
 try {
     \$outlook = New-Object -ComObject Outlook.Application
@@ -478,6 +557,9 @@ try {
     \$mail.HTMLBody = [System.IO.File]::ReadAllText('$REPORT_FILE_WIN', [System.Text.Encoding]::UTF8)
     if (Test-Path '$LOG_FILE_WIN') {
         \$mail.Attachments.Add('$LOG_FILE_WIN') | Out-Null
+    }
+    if (Test-Path '$XLSX_FILE_WIN') {
+        \$mail.Attachments.Add('$XLSX_FILE_WIN') | Out-Null
     }
     \$mail.Send()
     Write-Host 'Email sent successfully'
