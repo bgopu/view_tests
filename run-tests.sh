@@ -466,31 +466,73 @@ rm -rf "$TMPDIR"
 echo "Report generated: $(pwd)/$REPORT_FILE"
 echo "Summary: Total=$TOTAL_TESTS Pass=$PASS_COUNT Error=$ERROR_COUNT Warn=$WARN_COUNT"
 
-# Regenerate the test-coverage issues xlsx so it reflects the latest state
+# Regenerate the test-coverage issues xlsx — includes live run failures sheet
 XLSX_FILE="docs/View_Test_Coverage_Issues.xlsx"
+export _DBT_LOG_FILE="$LOG_FILE"
+export _DBT_TOTAL="$TOTAL_TESTS"
+export _DBT_PASS="$PASS_COUNT"
+export _DBT_ERROR="$ERROR_COUNT"
+export _DBT_WARN="$WARN_COUNT"
+export _DBT_TARGET="$TARGET"
+export _DBT_TIMESTAMP="$TIMESTAMP"
 python3 - <<'PYEOF'
-import openpyxl, os
+import openpyxl, os, re
 from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 from datetime import date
 
-wb = openpyxl.Workbook()
-ws = wb.active
-ws.title = 'Test Coverage Issues'
+# ── env vars passed from bash ──────────────────────────────────────────────
+log_file  = os.environ.get('_DBT_LOG_FILE', '')
+total_t   = os.environ.get('_DBT_TOTAL',   '0')
+pass_t    = os.environ.get('_DBT_PASS',    '0')
+error_t   = os.environ.get('_DBT_ERROR',   '0')
+warn_t    = os.environ.get('_DBT_WARN',    '0')
+target    = os.environ.get('_DBT_TARGET',  '')
+timestamp = os.environ.get('_DBT_TIMESTAMP', '')
 
-hdr_fill  = PatternFill('solid', fgColor='1F4E79')
-hdr_font  = Font(bold=True, color='FFFFFF', size=11)
-miss_fill = PatternFill('solid', fgColor='FCE4D6')
-ok_fill   = PatternFill('solid', fgColor='E2EFDA')
-thin   = Border(left=Side(style='thin'), right=Side(style='thin'), top=Side(style='thin'), bottom=Side(style='thin'))
+# ── shared styles ──────────────────────────────────────────────────────────
+hdr_fill   = PatternFill('solid', fgColor='1F4E79')
+hdr_font   = Font(bold=True, color='FFFFFF', size=11)
+miss_fill  = PatternFill('solid', fgColor='FCE4D6')
+ok_fill    = PatternFill('solid', fgColor='E2EFDA')
+fail_fill  = PatternFill('solid', fgColor='FCE4D6')
+err_fill   = PatternFill('solid', fgColor='F4CCCC')
+pass_fill  = PatternFill('solid', fgColor='E2EFDA')
+warn_fill  = PatternFill('solid', fgColor='FFF2CC')
+thin = Border(
+    left=Side(style='thin'), right=Side(style='thin'),
+    top=Side(style='thin'),  bottom=Side(style='thin'))
 center = Alignment(horizontal='center', vertical='center', wrap_text=True)
+left   = Alignment(horizontal='left',   vertical='center', wrap_text=True)
 
-headers = ['Domain', 'Zone', 'View Name', 'Columns Exist', 'Source Count', 'Duplicates Check', 'Not Null', 'Status', 'Reason']
-for c, h in enumerate(headers, 1):
-    cell = ws.cell(row=1, column=c, value=h)
-    cell.fill = hdr_fill; cell.font = hdr_font; cell.alignment = center; cell.border = thin
+def hdr_row(ws, headers):
+    for c, h in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=c, value=h)
+        cell.fill = hdr_fill; cell.font = hdr_font
+        cell.alignment = center; cell.border = thin
+    ws.row_dimensions[1].height = 28
 
-rows = []
+# ── helper: derive domain / zone / assignee from folder name ──────────────
+def folder_meta(folder):
+    domain = folder.replace('_if','').replace('_ip','').replace('_',' ').title().strip()
+    zone   = 'IF' if folder.endswith('_if') else ('IP' if folder.endswith('_ip') else 'CP')
+    assignee_map = {
+        'customer': 'Purna / Kavya', 'supplier': 'Kavya / Purna',
+        'calendar': 'Preethi / Purna', 'location': 'Preethi / Purna',
+        'common reference': 'Preethi / Purna', 'item': 'Yah Ching / Sheow Liang',
+        'finance': 'Bharathi / Bee Lee', 'commodity': 'Preethi / Purna',
+    }
+    assignee = assignee_map.get(domain.lower(), '')
+    return domain, zone, assignee
+
+# ── Sheet 1 : Test Coverage Issues ─────────────────────────────────────────
+wb = openpyxl.Workbook()
+ws1 = wb.active
+ws1.title = 'Test Coverage Issues'
+hdr_row(ws1, ['Domain', 'Zone', 'View Name', 'Columns Exist', 'Source Count',
+               'Duplicates Check', 'Not Null', 'Status', 'Reason'])
+
+cov_rows = []
 for root, dirs, files in os.walk('models'):
     for f in sorted(files):
         if not f.endswith('.yml'):
@@ -501,45 +543,146 @@ for root, dirs, files in os.walk('models'):
         has_src = 'Y' if 'source_count_matches'    in content else 'N'
         has_dup = 'Y' if 'no_duplicates'           in content else 'N'
         has_nn  = 'Y' if 'not_null'                in content else 'N'
-        folder = path.replace('\\', '/').split('/')[1] if '/' in path.replace('\\', '/') else ''
-        view   = f.replace('.yml', '')
-        domain = folder.replace('_if','').replace('_ip','').replace('_',' ').title().strip()
-        zone   = 'IF' if folder.endswith('_if') else ('IP' if folder.endswith('_ip') else 'CP')
-        status = 'OK' if all(x == 'Y' for x in [has_col, has_src, has_dup, has_nn]) else 'MISSING'
-        reason = '' if status == 'OK' else 'No mapping document available'
-        rows.append((domain, zone, view, has_col, has_src, has_dup, has_nn, status, reason))
+        folder  = path.replace('\\', '/').split('/')[1] if '/' in path.replace('\\', '/') else ''
+        view    = f.replace('.yml', '')
+        domain, zone, _ = folder_meta(folder)
+        status  = 'OK' if all(x == 'Y' for x in [has_col, has_src, has_dup, has_nn]) else 'MISSING'
+        reason  = '' if status == 'OK' else 'No mapping document available'
+        cov_rows.append((domain, zone, view, has_col, has_src, has_dup, has_nn, status, reason))
 
-rows.sort(key=lambda x: (x[7], x[0], x[1], x[2]))
-
-for r, row in enumerate(rows, 2):
+cov_rows.sort(key=lambda x: (x[7], x[0], x[1], x[2]))
+for r, row in enumerate(cov_rows, 2):
     for c, val in enumerate(row, 1):
-        cell = ws.cell(row=r, column=c, value=val)
+        cell = ws1.cell(row=r, column=c, value=val)
         cell.border = thin
-        cell.alignment = Alignment(horizontal='center' if c in [2,4,5,6,7,8] else 'left', vertical='center', wrap_text=True)
+        cell.alignment = center if c in [2,4,5,6,7,8] else left
         if row[7] == 'MISSING':
             cell.fill = miss_fill
         elif c in [4,5,6,7]:
             cell.fill = ok_fill
 
 for i, w in enumerate([18, 6, 60, 16, 16, 18, 12, 12, 35], 1):
-    ws.column_dimensions[get_column_letter(i)].width = w
-ws.row_dimensions[1].height = 30
-ws.freeze_panes = 'A2'
+    ws1.column_dimensions[get_column_letter(i)].width = w
+ws1.freeze_panes = 'A2'
 
-ws2 = wb.create_sheet('Summary')
-ws2['A1'] = 'Test Coverage Summary'
-ws2['A1'].font = Font(bold=True, size=14)
-ws2['A3'] = 'Generated:'; ws2['B3'] = str(date.today())
-ws2['A5'] = 'Metric';     ws2['B5'] = 'Count'
-for cell in [ws2['A5'], ws2['B5']]:
+# ── Sheet 2 : Test Failures (live run) ─────────────────────────────────────
+ws2 = wb.create_sheet('Test Failures')
+hdr_row(ws2, ['#', 'View Name', 'Test Category', 'Result', 'Fail Count', 'Details', 'Assignee'])
+
+failures = []
+if log_file and os.path.isfile(log_file):
+    # collect all model names for longest-first matching
+    models_by_len = sorted(
+        [os.path.splitext(f)[0] for r,d,files in os.walk('models') for f in files if f.endswith('.sql')],
+        key=len, reverse=True)
+
+    def resolve_view(test_name):
+        for m in models_by_len:
+            if m in test_name:
+                return m
+        return ''
+
+    def test_category(test_name):
+        if 'expect_columns_to_exist' in test_name: return 'Column List Check'
+        if test_name.startswith('count_check_') or 'source_count_matches' in test_name: return 'Source Count Check'
+        if test_name.startswith('duplicate_check_') or 'no_duplicates' in test_name: return 'Duplicate Check'
+        if 'not_null' in test_name:  return 'Not Null Check'
+        if 'unique'   in test_name:  return 'Unique Check'
+        if 'accepted_values' in test_name: return 'Accepted Values Check'
+        if 'relationships' in test_name:   return 'Referential Integrity'
+        return 'Schema / DB Error'
+
+    with open(log_file, encoding='utf-8', errors='replace') as f:
+        log_lines = f.readlines()
+
+    seen = set()
+    for line in log_lines:
+        # FAIL lines
+        m = re.search(r'FAIL\s+(\d+)\s+(\S+)\s+\[', line)
+        if m:
+            cnt, tname = m.group(1), m.group(2)
+            view = resolve_view(tname)
+            key  = (view or tname, 'FAIL')
+            if key not in seen:
+                seen.add(key)
+                folder = next((os.path.basename(os.path.dirname(os.path.join(r,f)))
+                               for r,d,files in os.walk('models')
+                               for f in files if f == view+'.sql'), '')
+                _, _, assignee = folder_meta(folder)
+                failures.append({'view': view or tname, 'category': test_category(tname),
+                                 'result': 'FAIL', 'count': cnt, 'detail': tname, 'assignee': assignee})
+        # ERROR lines
+        m2 = re.search(r'\bERROR\b\s+(\S+)\s+\[', line)
+        if m2 and 'Completed with' not in line:
+            tname = m2.group(1)
+            view  = resolve_view(tname)
+            key   = (view or tname, 'ERROR')
+            if key not in seen:
+                seen.add(key)
+                folder = next((os.path.basename(os.path.dirname(os.path.join(r,f)))
+                               for r,d,files in os.walk('models')
+                               for f in files if f == view+'.sql'), '')
+                _, _, assignee = folder_meta(folder)
+                failures.append({'view': view or tname, 'category': test_category(tname),
+                                 'result': 'ERROR', 'count': '', 'detail': tname, 'assignee': assignee})
+
+failures.sort(key=lambda x: (x['result'], x['view']))
+
+if failures:
+    for r, row in enumerate(failures, 2):
+        vals = [r-1, row['view'], row['category'], row['result'], row['count'], row['detail'], row['assignee']]
+        for c, val in enumerate(vals, 1):
+            cell = ws2.cell(row=r, column=c, value=val)
+            cell.border = thin
+            cell.alignment = center if c in [1,4,5] else left
+            cell.fill = err_fill if row['result'] == 'ERROR' else fail_fill
+else:
+    cell = ws2.cell(row=2, column=1, value='✅  All tests passed — no failures or errors in this run.')
+    cell.font = Font(color='27AE60', bold=True, size=11)
+    cell.alignment = left
+    ws2.merge_cells('A2:G2')
+
+for i, w in enumerate([5, 55, 22, 10, 12, 65, 22], 1):
+    ws2.column_dimensions[get_column_letter(i)].width = w
+ws2.freeze_panes = 'A2'
+
+# ── Sheet 3 : Run Summary ───────────────────────────────────────────────────
+ws3 = wb.create_sheet('Run Summary')
+ws3['A1'] = 'dbt Test Run Summary'
+ws3['A1'].font = Font(bold=True, size=14, color='1F4E79')
+ws3.merge_cells('A1:B1')
+ws3['A3'] = 'Target';    ws3['B3'] = target
+ws3['A4'] = 'Run Time';  ws3['B4'] = timestamp
+ws3['A5'] = 'Generated'; ws3['B5'] = str(date.today())
+ws3['A7'] = 'Metric';    ws3['B7'] = 'Count'
+for cell in [ws3['A7'], ws3['B7']]:
     cell.fill = hdr_fill; cell.font = hdr_font; cell.alignment = center; cell.border = thin
-total   = len(rows)
-missing = sum(1 for r in rows if r[7] == 'MISSING')
-for i, (label, val) in enumerate([('Total views', total), ('Fully covered (all 4 tests)', total - missing), ('Missing tests (no mapping doc)', missing)], 6):
-    ws2.cell(row=i, column=1, value=label).border = thin
-    ws2.cell(row=i, column=2, value=val).border = thin
-ws2.column_dimensions['A'].width = 35
-ws2.column_dimensions['B'].width = 12
+
+fail_count = len([f for f in failures if f['result'] == 'FAIL'])
+err_count  = len([f for f in failures if f['result'] == 'ERROR'])
+cov_total   = len(cov_rows)
+cov_missing = sum(1 for r in cov_rows if r[7] == 'MISSING')
+
+summary_data = [
+    ('Total Tests Run',               total_t,  None),
+    ('Passed',                        pass_t,   pass_fill),
+    ('Failed (Data Quality Issues)',  str(fail_count), fail_fill if fail_count else pass_fill),
+    ('Errors (Compilation/DB)',       str(err_count),  err_fill  if err_count  else pass_fill),
+    ('Warnings',                      warn_t,   warn_fill if int(warn_t or 0) else None),
+    ('',                              '',        None),
+    ('Total Views Configured',        str(cov_total),   None),
+    ('Views Fully Covered (4 tests)', str(cov_total - cov_missing), pass_fill),
+    ('Views Missing Tests',           str(cov_missing), miss_fill if cov_missing else pass_fill),
+]
+for i, (label, val, fill) in enumerate(summary_data, 8):
+    ca = ws3.cell(row=i, column=1, value=label); ca.border = thin; ca.alignment = left
+    cb = ws3.cell(row=i, column=2, value=val);   cb.border = thin; cb.alignment = center
+    if fill:
+        ca.fill = fill; cb.fill = fill
+
+ws3.column_dimensions['A'].width = 38
+ws3.column_dimensions['B'].width = 14
+ws3.freeze_panes = 'A8'
 
 wb.save('docs/View_Test_Coverage_Issues.xlsx')
 PYEOF
