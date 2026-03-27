@@ -103,6 +103,7 @@ declare -A _SEEN_ERR_KEY
 
 # Pre-pass: identify views whose tests ERROR with TABLE_OR_VIEW_NOT_FOUND so FAIL rows for
 # those views can be suppressed (no point listing column/null failures for a missing view).
+# Only marks a view if the MISSING object is the view itself (not an upstream source table).
 declare -A _VIEW_NOT_FOUND_VIEWS
 while IFS= read -r _eline; do
     _tn=$(echo "$_eline" | sed 's/.*ERROR \(.*\) \[.*/\1/' | sed 's/^[[:space:]]*//' | sed 's/[[:space:].]*$//')
@@ -111,7 +112,10 @@ while IFS= read -r _eline; do
         for _m in $_MODELS_BY_LEN; do
             if [[ "$_tn" == *"${_m}"* ]]; then _ev="$_m"; break; fi
         done
-        [ -n "$_ev" ] && _VIEW_NOT_FOUND_VIEWS["$_ev"]=1
+        if [ -n "$_ev" ]; then
+            _missing_view=$(grep -B2 -A10 "$_tn" "$LOG_FILE" 2>/dev/null | grep -oP 'TABLE_OR_VIEW_NOT_FOUND.*`\K[^`]+' | head -1 | awk -F'.' '{print $NF}')
+            [[ "$_missing_view" == "$_ev" ]] && _VIEW_NOT_FOUND_VIEWS["$_ev"]=1
+        fi
     fi
 done < <(grep " ERROR " "$LOG_FILE" | grep -v "Completed with")
 
@@ -285,9 +289,15 @@ while IFS= read -r line; do
     elif grep -B2 -A10 "$TEST_NAME" "$LOG_FILE" | grep -q "TABLE_OR_VIEW_NOT_FOUND"; then
         MISSING_PATH=$(grep -B2 -A10 "$TEST_NAME" "$LOG_FILE" | grep -oP 'TABLE_OR_VIEW_NOT_FOUND.*`\K[^`]+' | head -1)
         MISSING_VIEW=$(echo "$MISSING_PATH" | awk -F'.' '{print $NF}')
-        ERROR_TYPE="View Not Found"
-        ERROR_MSG="View <code style='background:#e9ecef;padding:2px 4px;'>$MISSING_VIEW</code> does not exist in database"
-        SOLUTION="<code>dbt run --target $TARGET</code>"
+        if [[ -n "$ERR_VIEW_NAME" && "$MISSING_VIEW" != "$ERR_VIEW_NAME" ]]; then
+            ERROR_TYPE="Upstream Dependency Missing"
+            ERROR_MSG="Source table <code style='background:#ffe6e6;padding:2px 4px;'>$MISSING_PATH</code> does not exist — upstream ingestion pipeline not yet active in <b>$TARGET</b>"
+            SOLUTION="<span style='color:#6c757d;font-style:italic;'>Contact data engineering team to activate the upstream pipeline in this environment.</span>"
+        else
+            ERROR_TYPE="View Not Found"
+            ERROR_MSG="View <code style='background:#e9ecef;padding:2px 4px;'>$MISSING_VIEW</code> does not exist in database"
+            SOLUTION="<code>dbt run --target $TARGET</code>"
+        fi
     elif grep -B2 -A10 "$TEST_NAME" "$LOG_FILE" | grep -q "UNRESOLVED_COLUMN"; then
         ERROR_TYPE="Column Not Found"
         WRONG_COL=$(grep -B2 -A10 "$TEST_NAME" "$LOG_FILE" | grep -oP 'UNRESOLVED_COLUMN.*name `\K[^`]+' | head -1)
@@ -586,7 +596,7 @@ def get_query(tname):
             return open(path, encoding='utf-8', errors='replace').read().strip()
     return '-- compiled SQL not found in target/compiled/generic_tests'
 
-def describe_result(tname, cnt, result):
+def describe_result(tname, cnt, result, error_detail=''):
     cnt_s = f'{cnt} record(s)' if cnt else ''
     if result == 'PASS':
         if 'expect_columns_to_exist' in tname:      return 'All expected columns are present in the view.'
@@ -612,11 +622,41 @@ def describe_result(tname, cnt, result):
                 'This column is expected to always have a value. '
                 'Check source data quality or ETL transformation.')
     if result == 'ERROR':
+        if error_detail.startswith('UPSTREAM:'):
+            missing = error_detail[9:]
+            return (f'Upstream source table `{missing}` does not exist in this environment. '
+                    'This is an upstream data pipeline dependency — the ingestion job '
+                    'for this source has not run in this environment. '
+                    'Contact the data engineering team to activate the pipeline.')
+        if error_detail.startswith('VIEW_NOT_FOUND:'):
+            missing = error_detail[15:]
+            return (f'View `{missing}` does not exist in the database. '
+                    'Deploy the view first: dbt run --target <target>.')
         return ('Test could not execute. Possible causes: '
                 '(1) View does not exist — run dbt run first. '
                 '(2) Compilation error in schema.yml syntax. '
                 '(3) Database connection or permission issue.')
     return f'Test failed with {cnt_s}. Review the compiled query for details.'
+
+def detect_error_detail(tname, log_lines, view_name):
+    """Inspect log context for a test ERROR and return a typed detail string."""
+    ctx, in_ctx = [], False
+    for ln in log_lines:
+        if f'Failure in test {tname}' in ln:
+            in_ctx = True; ctx = [ln]; continue
+        if in_ctx:
+            ctx.append(ln)
+            if len(ctx) > 15: break
+    ctx_text = ' '.join(ctx)
+    if 'TABLE_OR_VIEW_NOT_FOUND' in ctx_text:
+        m = re.search(r'TABLE_OR_VIEW_NOT_FOUND[^`]*`([^`]+)`', ctx_text)
+        if m:
+            missing_full = m.group(1)
+            missing_view = missing_full.split('.')[-1]
+            if view_name and missing_view != view_name:
+                return f'UPSTREAM:{missing_full}'
+            return f'VIEW_NOT_FOUND:{missing_view}'
+    return ''
 
 all_results = []
 if log_file and os.path.isfile(log_file):
@@ -687,9 +727,11 @@ if log_file and os.path.isfile(log_file):
                 seen.add(key)
                 folder = view_to_folder.get(view, '')
                 domain, zone, assignee = folder_meta(folder)
+                edetail = detect_error_detail(tname, log_lines, view)
                 all_results.append({'view': view or tname, 'domain': domain, 'zone': zone,
                                     'category': test_category(tname), 'result': 'ERROR',
-                                    'count': '', 'tname': tname, 'assignee': assignee})
+                                    'count': '', 'tname': tname, 'assignee': assignee,
+                                    'error_detail': edetail})
 
 # sort: ERRORs first, then FAILs, then PASSes; within each by domain/view
 result_order = {'ERROR': 0, 'FAIL': 1, 'PASS': 2}
@@ -703,7 +745,7 @@ top_wrap = Alignment(horizontal='left', vertical='top', wrap_text=True)
 
 if all_results:
     for r, row in enumerate(all_results, 2):
-        desc  = describe_result(row['tname'], row['count'], row['result'])
+        desc  = describe_result(row['tname'], row['count'], row['result'], row.get('error_detail', ''))
         query = '' if row['result'] == 'PASS' else get_query(row['tname'])
         vals  = [r-1, row['domain'], row['zone'], row['view'], row['category'],
                  row['result'], row['count'], desc, row['assignee'], query]
@@ -774,9 +816,13 @@ ws3.freeze_panes = 'A8'
 wb.save('docs/View_Test_Coverage_Issues.xlsx')
 PYEOF
 
+# Copy log to a fixed-name file for email attachment
+LOG_FILE_FIXED="logs/dbt-test-results-${TARGET}_execution_log.txt"
+cp "$LOG_FILE" "$LOG_FILE_FIXED"
+
 # Send email — convert all paths to absolute Windows paths for Outlook/PowerShell
 REPORT_FILE_WIN=$(cygpath -w "$(pwd)/$REPORT_FILE")
-LOG_FILE_WIN=$(cygpath -w "$(pwd)/$LOG_FILE")
+LOG_FILE_WIN=$(cygpath -w "$(pwd)/$LOG_FILE_FIXED")
 XLSX_FILE_WIN=$(cygpath -w "$(pwd)/$XLSX_FILE")
 powershell.exe -ExecutionPolicy Bypass -Command "
 try {

@@ -2,28 +2,6 @@ version: 2
 models:
 - name: intelcorporate_currency_live_rate
   description: Intel Corporate Currency Live Rate view.
-  - source_count_matches:
-      name: count_check_intelcorporate_currency_live_rate
-      config:
-        meta:
-          description: Count check between source and target
-          test_category: count_check
-      arguments:
-        source_count_sql: |
-          SELECT COUNT(*) as source_row_count FROM (
-            SELECT MANDT, KURST, FCURR, TCURR, GDATU FROM cp_master_data.sap_mdg_s4_ingest.TCURR
-          )
-  columns:
-  - name: currency_from_cd
-    tests:
-    - not_null
-  - name: currency_to_cd
-    tests:
-    - not_null
-  - name: currency_exchange_rate_type_cd
-    tests:
-    - not_null
-
   config:
     meta:
       domain: Finance

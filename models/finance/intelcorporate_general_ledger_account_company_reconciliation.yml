@@ -2,26 +2,6 @@ version: 2
 models:
 - name: intelcorporate_general_ledger_account_company_reconciliation
   description: Intel Corporate General Ledger Account Company Reconciliation view.
-  - source_count_matches:
-      name: count_check_intelcorporate_general_ledger_account_company_reconciliation
-      config:
-        meta:
-          description: Count check between source and target
-          test_category: count_check
-      arguments:
-        source_count_sql: |
-          SELECT COUNT(*) as source_row_count FROM (
-            SELECT MANDT, SAKNR, BUKRS FROM cp_master_data.sap_cfin_s4_ingest.skb1
-            WHERE odq_changemode <> 'D'
-          )
-  columns:
-  - name: general_ledger_account_nbr
-    tests:
-    - not_null
-  - name: company_cd
-    tests:
-    - not_null
-
   config:
     meta:
       domain: Finance
@@ -77,4 +57,22 @@ models:
         column_list:
         - general_ledger_account_nbr
         - company_cd
-
+  - source_count_matches:
+      name: count_check_intelcorporate_general_ledger_account_company_reconciliation
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT MANDT, SAKNR, BUKRS FROM cp_master_data.sap_cfin_s4_ingest.skb1
+            WHERE odq_changemode <> 'D'
+          )
+  columns:
+  - name: general_ledger_account_nbr
+    tests:
+    - not_null
+  - name: company_cd
+    tests:
+    - not_null
