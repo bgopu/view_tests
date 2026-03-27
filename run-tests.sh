@@ -543,7 +543,7 @@ for root, dirs, files in os.walk('models'):
         has_src = 'Y' if 'source_count_matches'    in content else 'N'
         has_dup = 'Y' if 'no_duplicates'           in content else 'N'
         has_nn  = 'Y' if 'not_null'                in content else 'N'
-        folder  = path.replace('\\', '/').split('/')[1] if '/' in path.replace('\\', '/') else ''
+        folder  = os.path.basename(root)          # platform-safe, no backslash issues
         view    = f.replace('.yml', '')
         domain, zone, _ = folder_meta(folder)
         status  = 'OK' if all(x == 'Y' for x in [has_col, has_src, has_dup, has_nn]) else 'MISSING'
@@ -565,9 +565,9 @@ for i, w in enumerate([18, 6, 60, 16, 16, 18, 12, 12, 35], 1):
     ws1.column_dimensions[get_column_letter(i)].width = w
 ws1.freeze_panes = 'A2'
 
-# ── Sheet 2 : Test Failures (live run) ─────────────────────────────────────
-ws2 = wb.create_sheet('Test Failures')
-hdr_row(ws2, ['#', 'View Name', 'Test Category', 'Result', 'Fail Count', 'Description', 'Assignee', 'Compiled Query'])
+# ── Sheet 2 : All Test Results (live run) ──────────────────────────────────
+ws2 = wb.create_sheet('All Test Results')
+hdr_row(ws2, ['#', 'Domain', 'Zone', 'View Name', 'Test Category', 'Result', 'Fail Count', 'Description', 'Assignee', 'Compiled Query'])
 
 # index compiled SQL files: stem -> full path
 compiled_index = {}
@@ -581,20 +581,25 @@ def get_query(tname):
     path = compiled_index.get(tname)
     if path and os.path.isfile(path):
         return open(path, encoding='utf-8', errors='replace').read().strip()
-    # fuzzy: match on first 40 chars of tname
     for stem, path in compiled_index.items():
         if stem.startswith(tname[:40]):
             return open(path, encoding='utf-8', errors='replace').read().strip()
     return '-- compiled SQL not found in target/compiled/generic_tests'
 
-def describe_failure(tname, cnt, result):
-    cnt_s = f'{cnt} record(s)' if cnt else 'Records'
+def describe_result(tname, cnt, result):
+    cnt_s = f'{cnt} record(s)' if cnt else ''
+    if result == 'PASS':
+        if 'expect_columns_to_exist' in tname:      return 'All expected columns are present in the view.'
+        if tname.startswith('count_check_') or 'source_count_matches' in tname: return 'Source and target row counts match.'
+        if tname.startswith('duplicate_check_') or 'no_duplicates' in tname:    return 'No duplicate key combinations found.'
+        if 'not_null' in tname:                     return 'No NULL values found in the checked column.'
+        return 'Test passed.'
     if 'expect_columns_to_exist' in tname:
         return (f'{cnt_s} column(s) missing from view. '
-                'One or more expected columns defined in schema.yml are absent from the actual view. '
-                'Verify the view definition matches the column list in the mapping document.')
+                'One or more expected columns defined in schema.yml are absent. '
+                'Verify the view definition matches the mapping document.')
     if tname.startswith('count_check_') or 'source_count_matches' in tname:
-        return (f'Row count mismatch — source table(s) and target view differ. '
+        return ('Row count mismatch — source table(s) and target view differ. '
                 'Check ETL pipeline, filter conditions, or deduplication logic. '
                 'Run compiled query to see Expected vs Got counts.')
     if tname.startswith('duplicate_check_') or 'no_duplicates' in tname:
@@ -611,13 +616,19 @@ def describe_failure(tname, cnt, result):
                 '(1) View does not exist — run dbt run first. '
                 '(2) Compilation error in schema.yml syntax. '
                 '(3) Database connection or permission issue.')
-    return f'Test failed with {cnt_s}. Review the compiled query tab for details.'
+    return f'Test failed with {cnt_s}. Review the compiled query for details.'
 
-failures = []
+all_results = []
 if log_file and os.path.isfile(log_file):
     models_by_len = sorted(
         [os.path.splitext(f)[0] for r,d,files in os.walk('models') for f in files if f.endswith('.sql')],
         key=len, reverse=True)
+    # build view->folder lookup once
+    view_to_folder = {}
+    for r, d, files in os.walk('models'):
+        for f in files:
+            if f.endswith('.sql'):
+                view_to_folder[os.path.splitext(f)[0]] = os.path.basename(r)
 
     def resolve_view(test_name):
         for m in models_by_len:
@@ -640,63 +651,84 @@ if log_file and os.path.isfile(log_file):
 
     seen = set()
     for line in log_lines:
-        m = re.search(r'FAIL\s+(\d+)\s+(\S+)\s+\[', line)
-        if m:
-            cnt, tname = m.group(1), m.group(2)
+        # PASS
+        mp = re.search(r'\bPASS\s+(\S+)\s+\[', line)
+        if mp:
+            tname = mp.group(1)
+            view  = resolve_view(tname)
+            key   = (view or tname, 'PASS')
+            if key not in seen:
+                seen.add(key)
+                folder = view_to_folder.get(view, '')
+                domain, zone, assignee = folder_meta(folder)
+                all_results.append({'view': view or tname, 'domain': domain, 'zone': zone,
+                                    'category': test_category(tname), 'result': 'PASS',
+                                    'count': '', 'tname': tname, 'assignee': assignee})
+        # FAIL
+        mf = re.search(r'\bFAIL\s+(\d+)\s+(\S+)\s+\[', line)
+        if mf:
+            cnt, tname = mf.group(1), mf.group(2)
             view = resolve_view(tname)
             key  = (view or tname, 'FAIL')
             if key not in seen:
                 seen.add(key)
-                folder = next((os.path.basename(os.path.dirname(os.path.join(r,f)))
-                               for r,d,files in os.walk('models')
-                               for f in files if f == view+'.sql'), '')
-                _, _, assignee = folder_meta(folder)
-                failures.append({'view': view or tname, 'category': test_category(tname),
-                                 'result': 'FAIL', 'count': cnt, 'tname': tname, 'assignee': assignee})
-        m2 = re.search(r'\bERROR\b\s+(\S+)\s+\[', line)
-        if m2 and 'Completed with' not in line:
-            tname = m2.group(1)
+                folder = view_to_folder.get(view, '')
+                domain, zone, assignee = folder_meta(folder)
+                all_results.append({'view': view or tname, 'domain': domain, 'zone': zone,
+                                    'category': test_category(tname), 'result': 'FAIL',
+                                    'count': cnt, 'tname': tname, 'assignee': assignee})
+        # ERROR
+        me = re.search(r'\bERROR\b\s+(\S+)\s+\[', line)
+        if me and 'Completed with' not in line:
+            tname = me.group(1)
             view  = resolve_view(tname)
             key   = (view or tname, 'ERROR')
             if key not in seen:
                 seen.add(key)
-                folder = next((os.path.basename(os.path.dirname(os.path.join(r,f)))
-                               for r,d,files in os.walk('models')
-                               for f in files if f == view+'.sql'), '')
-                _, _, assignee = folder_meta(folder)
-                failures.append({'view': view or tname, 'category': test_category(tname),
-                                 'result': 'ERROR', 'count': '', 'tname': tname, 'assignee': assignee})
+                folder = view_to_folder.get(view, '')
+                domain, zone, assignee = folder_meta(folder)
+                all_results.append({'view': view or tname, 'domain': domain, 'zone': zone,
+                                    'category': test_category(tname), 'result': 'ERROR',
+                                    'count': '', 'tname': tname, 'assignee': assignee})
 
-failures.sort(key=lambda x: (x['result'], x['view']))
+# sort: ERRORs first, then FAILs, then PASSes; within each by domain/view
+result_order = {'ERROR': 0, 'FAIL': 1, 'PASS': 2}
+all_results.sort(key=lambda x: (result_order.get(x['result'], 3), x['domain'], x['view']))
 
-qfont = Font(name='Courier New', size=9)
+# also isolate failures list for Run Summary counts
+failures = [r for r in all_results if r['result'] in ('FAIL', 'ERROR')]
+
+qfont    = Font(name='Courier New', size=9)
 top_wrap = Alignment(horizontal='left', vertical='top', wrap_text=True)
 
-if failures:
-    for r, row in enumerate(failures, 2):
-        desc  = describe_failure(row['tname'], row['count'], row['result'])
-        query = get_query(row['tname'])
-        vals  = [r-1, row['view'], row['category'], row['result'], row['count'], desc, row['assignee'], query]
-        bg    = err_fill if row['result'] == 'ERROR' else fail_fill
+if all_results:
+    for r, row in enumerate(all_results, 2):
+        desc  = describe_result(row['tname'], row['count'], row['result'])
+        query = '' if row['result'] == 'PASS' else get_query(row['tname'])
+        vals  = [r-1, row['domain'], row['zone'], row['view'], row['category'],
+                 row['result'], row['count'], desc, row['assignee'], query]
+        if   row['result'] == 'ERROR': bg = err_fill
+        elif row['result'] == 'FAIL':  bg = fail_fill
+        else:                          bg = pass_fill
         for c, val in enumerate(vals, 1):
             cell = ws2.cell(row=r, column=c, value=val)
             cell.border = thin
             cell.fill   = bg
-            if c == 8:
+            if c == 10:
                 cell.alignment = top_wrap
                 cell.font      = qfont
-            elif c in [1, 4, 5]:
+            elif c in [1, 3, 6, 7]:
                 cell.alignment = center
             else:
                 cell.alignment = top_wrap
-        ws2.row_dimensions[r].height = 100
+        ws2.row_dimensions[r].height = 60 if row['result'] == 'PASS' else 100
 else:
-    cell = ws2.cell(row=2, column=1, value='All tests passed — no failures or errors in this run.')
-    cell.font = Font(color='27AE60', bold=True, size=11)
+    cell = ws2.cell(row=2, column=1, value='No test results found in log file.')
+    cell.font = Font(color='999999', italic=True)
     cell.alignment = left
-    ws2.merge_cells('A2:H2')
+    ws2.merge_cells('A2:J2')
 
-for i, w in enumerate([5, 45, 22, 10, 12, 55, 22, 95], 1):
+for i, w in enumerate([5, 18, 6, 45, 22, 10, 12, 55, 22, 95], 1):
     ws2.column_dimensions[get_column_letter(i)].width = w
 ws2.freeze_panes = 'A2'
 
@@ -712,14 +744,15 @@ ws3['A7'] = 'Metric';    ws3['B7'] = 'Count'
 for cell in [ws3['A7'], ws3['B7']]:
     cell.fill = hdr_fill; cell.font = hdr_font; cell.alignment = center; cell.border = thin
 
-fail_count = len([f for f in failures if f['result'] == 'FAIL'])
-err_count  = len([f for f in failures if f['result'] == 'ERROR'])
+fail_count = len([f for f in all_results if f['result'] == 'FAIL'])
+err_count  = len([f for f in all_results if f['result'] == 'ERROR'])
+pass_count_actual = len([f for f in all_results if f['result'] == 'PASS'])
 cov_total   = len(cov_rows)
 cov_missing = sum(1 for r in cov_rows if r[7] == 'MISSING')
 
 summary_data = [
     ('Total Tests Run',               total_t,  None),
-    ('Passed',                        pass_t,   pass_fill),
+    ('Passed',                        str(pass_count_actual) if pass_count_actual else pass_t, pass_fill),
     ('Failed (Data Quality Issues)',  str(fail_count), fail_fill if fail_count else pass_fill),
     ('Errors (Compilation/DB)',       str(err_count),  err_fill  if err_count  else pass_fill),
     ('Warnings',                      warn_t,   warn_fill if int(warn_t or 0) else None),
