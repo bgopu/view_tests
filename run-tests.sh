@@ -567,11 +567,54 @@ ws1.freeze_panes = 'A2'
 
 # ── Sheet 2 : Test Failures (live run) ─────────────────────────────────────
 ws2 = wb.create_sheet('Test Failures')
-hdr_row(ws2, ['#', 'View Name', 'Test Category', 'Result', 'Fail Count', 'Details', 'Assignee'])
+hdr_row(ws2, ['#', 'View Name', 'Test Category', 'Result', 'Fail Count', 'Description', 'Assignee', 'Compiled Query'])
+
+# index compiled SQL files: stem -> full path
+compiled_index = {}
+compiled_dir = os.path.join('target', 'compiled', 'generic_tests')
+if os.path.isdir(compiled_dir):
+    for _cf in os.listdir(compiled_dir):
+        if _cf.endswith('.sql'):
+            compiled_index[os.path.splitext(_cf)[0]] = os.path.join(compiled_dir, _cf)
+
+def get_query(tname):
+    path = compiled_index.get(tname)
+    if path and os.path.isfile(path):
+        return open(path, encoding='utf-8', errors='replace').read().strip()
+    # fuzzy: match on first 40 chars of tname
+    for stem, path in compiled_index.items():
+        if stem.startswith(tname[:40]):
+            return open(path, encoding='utf-8', errors='replace').read().strip()
+    return '-- compiled SQL not found in target/compiled/generic_tests'
+
+def describe_failure(tname, cnt, result):
+    cnt_s = f'{cnt} record(s)' if cnt else 'Records'
+    if 'expect_columns_to_exist' in tname:
+        return (f'{cnt_s} column(s) missing from view. '
+                'One or more expected columns defined in schema.yml are absent from the actual view. '
+                'Verify the view definition matches the column list in the mapping document.')
+    if tname.startswith('count_check_') or 'source_count_matches' in tname:
+        return (f'Row count mismatch — source table(s) and target view differ. '
+                'Check ETL pipeline, filter conditions, or deduplication logic. '
+                'Run compiled query to see Expected vs Got counts.')
+    if tname.startswith('duplicate_check_') or 'no_duplicates' in tname:
+        return (f'{cnt_s} duplicate key combination(s) detected. '
+                'Key columns contain non-unique values. '
+                'Review source deduplication or grain definition.')
+    if 'not_null' in tname:
+        col = re.sub(r'^not_null_.+?_([a-z][a-z0-9_]+)$', r'\1', tname)
+        return (f'{cnt_s} NULL value(s) found in column \'{col}\'. '
+                'This column is expected to always have a value. '
+                'Check source data quality or ETL transformation.')
+    if result == 'ERROR':
+        return ('Test could not execute. Possible causes: '
+                '(1) View does not exist — run dbt run first. '
+                '(2) Compilation error in schema.yml syntax. '
+                '(3) Database connection or permission issue.')
+    return f'Test failed with {cnt_s}. Review the compiled query tab for details.'
 
 failures = []
 if log_file and os.path.isfile(log_file):
-    # collect all model names for longest-first matching
     models_by_len = sorted(
         [os.path.splitext(f)[0] for r,d,files in os.walk('models') for f in files if f.endswith('.sql')],
         key=len, reverse=True)
@@ -597,7 +640,6 @@ if log_file and os.path.isfile(log_file):
 
     seen = set()
     for line in log_lines:
-        # FAIL lines
         m = re.search(r'FAIL\s+(\d+)\s+(\S+)\s+\[', line)
         if m:
             cnt, tname = m.group(1), m.group(2)
@@ -610,8 +652,7 @@ if log_file and os.path.isfile(log_file):
                                for f in files if f == view+'.sql'), '')
                 _, _, assignee = folder_meta(folder)
                 failures.append({'view': view or tname, 'category': test_category(tname),
-                                 'result': 'FAIL', 'count': cnt, 'detail': tname, 'assignee': assignee})
-        # ERROR lines
+                                 'result': 'FAIL', 'count': cnt, 'tname': tname, 'assignee': assignee})
         m2 = re.search(r'\bERROR\b\s+(\S+)\s+\[', line)
         if m2 and 'Completed with' not in line:
             tname = m2.group(1)
@@ -624,25 +665,38 @@ if log_file and os.path.isfile(log_file):
                                for f in files if f == view+'.sql'), '')
                 _, _, assignee = folder_meta(folder)
                 failures.append({'view': view or tname, 'category': test_category(tname),
-                                 'result': 'ERROR', 'count': '', 'detail': tname, 'assignee': assignee})
+                                 'result': 'ERROR', 'count': '', 'tname': tname, 'assignee': assignee})
 
 failures.sort(key=lambda x: (x['result'], x['view']))
 
+qfont = Font(name='Courier New', size=9)
+top_wrap = Alignment(horizontal='left', vertical='top', wrap_text=True)
+
 if failures:
     for r, row in enumerate(failures, 2):
-        vals = [r-1, row['view'], row['category'], row['result'], row['count'], row['detail'], row['assignee']]
+        desc  = describe_failure(row['tname'], row['count'], row['result'])
+        query = get_query(row['tname'])
+        vals  = [r-1, row['view'], row['category'], row['result'], row['count'], desc, row['assignee'], query]
+        bg    = err_fill if row['result'] == 'ERROR' else fail_fill
         for c, val in enumerate(vals, 1):
             cell = ws2.cell(row=r, column=c, value=val)
             cell.border = thin
-            cell.alignment = center if c in [1,4,5] else left
-            cell.fill = err_fill if row['result'] == 'ERROR' else fail_fill
+            cell.fill   = bg
+            if c == 8:
+                cell.alignment = top_wrap
+                cell.font      = qfont
+            elif c in [1, 4, 5]:
+                cell.alignment = center
+            else:
+                cell.alignment = top_wrap
+        ws2.row_dimensions[r].height = 100
 else:
-    cell = ws2.cell(row=2, column=1, value='✅  All tests passed — no failures or errors in this run.')
+    cell = ws2.cell(row=2, column=1, value='All tests passed — no failures or errors in this run.')
     cell.font = Font(color='27AE60', bold=True, size=11)
     cell.alignment = left
-    ws2.merge_cells('A2:G2')
+    ws2.merge_cells('A2:H2')
 
-for i, w in enumerate([5, 55, 22, 10, 12, 65, 22], 1):
+for i, w in enumerate([5, 45, 22, 10, 12, 55, 22, 95], 1):
     ws2.column_dimensions[get_column_letter(i)].width = w
 ws2.freeze_panes = 'A2'
 
