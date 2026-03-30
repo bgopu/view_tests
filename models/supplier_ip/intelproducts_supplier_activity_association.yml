@@ -31,7 +31,7 @@ models:
       arguments:
         source_count_sql: |
           SELECT COUNT(*) as source_row_count FROM (
-            SELECT a.supplier_id FROM (
+            SELECT supplier_id FROM (
               SELECT a.*, Rank() OVER (PARTITION BY a.supplier_id, a.effective_end_dtm ORDER BY a.priority) AS rnk
               FROM (
                 SELECT CAST(sAa.SupplierIdentifier AS INT) AS supplier_id, 1 AS priority,

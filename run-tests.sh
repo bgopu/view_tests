@@ -604,6 +604,23 @@ def describe_result(tname, cnt, result, error_detail=''):
         if tname.startswith('duplicate_check_') or 'no_duplicates' in tname:    return 'No duplicate key combinations found.'
         if 'not_null' in tname:                     return 'No NULL values found in the checked column.'
         return 'Test passed.'
+    # ERROR branch checked first — before test-type descriptions — so upstream/missing errors
+    # are never overwritten by the generic FAIL descriptions below.
+    if result == 'ERROR':
+        if error_detail.startswith('UPSTREAM:'):
+            missing = error_detail[9:]
+            return (f'Upstream source table `{missing}` does not exist in this environment. '
+                    'This is an upstream data pipeline dependency — the ingestion job '
+                    'for this source has not run in this environment. '
+                    'Contact the data engineering team to activate the pipeline.')
+        if error_detail.startswith('VIEW_NOT_FOUND:'):
+            missing = error_detail[15:]
+            return (f'View `{missing}` does not exist in the database. '
+                    'Deploy the view first: dbt run --target <target>.')
+        return ('Test could not execute. Possible causes: '
+                '(1) View does not exist — run dbt run first. '
+                '(2) Compilation error in schema.yml syntax. '
+                '(3) Database connection or permission issue.')
     if 'expect_columns_to_exist' in tname:
         return (f'{cnt_s} column(s) missing from view. '
                 'One or more expected columns defined in schema.yml are absent. '
@@ -621,21 +638,6 @@ def describe_result(tname, cnt, result, error_detail=''):
         return (f'{cnt_s} NULL value(s) found in column \'{col}\'. '
                 'This column is expected to always have a value. '
                 'Check source data quality or ETL transformation.')
-    if result == 'ERROR':
-        if error_detail.startswith('UPSTREAM:'):
-            missing = error_detail[9:]
-            return (f'Upstream source table `{missing}` does not exist in this environment. '
-                    'This is an upstream data pipeline dependency — the ingestion job '
-                    'for this source has not run in this environment. '
-                    'Contact the data engineering team to activate the pipeline.')
-        if error_detail.startswith('VIEW_NOT_FOUND:'):
-            missing = error_detail[15:]
-            return (f'View `{missing}` does not exist in the database. '
-                    'Deploy the view first: dbt run --target <target>.')
-        return ('Test could not execute. Possible causes: '
-                '(1) View does not exist — run dbt run first. '
-                '(2) Compilation error in schema.yml syntax. '
-                '(3) Database connection or permission issue.')
     return f'Test failed with {cnt_s}. Review the compiled query for details.'
 
 def detect_error_detail(tname, log_lines, view_name):
