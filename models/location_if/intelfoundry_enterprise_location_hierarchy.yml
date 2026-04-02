@@ -1,0 +1,392 @@
+version: 2
+models:
+- name: intelfoundry_enterprise_location_hierarchy
+  description: Intel Foundry Enterprise Location Hierarchy - Full hierarchy from geography
+    type down to plant or manufacturing location, filtered to IF segregation
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - building_cd
+        - building_nm
+        - is_building_virtual_ind
+        - campus_cd
+        - campus_nm
+        - intel_site_cd
+        - intel_site_nm
+        - intel_site_status_cd
+        - intel_site_virtual_ind
+        - country_subdivision_cd
+        - country_subdivision_nm
+        - geography_hierarchy_country_cd
+        - international_standard_organization_country_three_cd
+        - country_status_cd
+        - building_country_cd
+        - country_nm
+        - sub_geography_cd
+        - sub_geography_nm
+        - geography_cd
+        - geography_short_cd
+        - geography_nm
+        - geography_type_cd
+        - geography_status_cd
+        - campus_duplicate_ind
+        - campus_status_cd
+        - campus_virtual_ind
+        - building_status_cd
+        - building_type_cd
+        - virtual_location_type_cd
+        - building_effective_start_dt
+        - building_effective_end_dt
+        - international_standard_organization_country_two_cd
+        - country_long_nm
+        - international_standard_organization_country_nbr
+        - addressee_name_line_one_txt
+        - addressee_name_line_two_txt
+        - addressee_name_line_three_txt
+        - addressee_name_line_four_txt
+        - addressee_care_of_nm
+        - street_address_line_one_txt
+        - street_address_line_two_txt
+        - street_address_line_three_txt
+        - street_address_line_four_txt
+        - street_address_line_five_txt
+        - district_nm
+        - city_nm
+        - postal_cd
+        - building_virtual_ind
+        - time_zone_cd
+        - transportation_zone_cd
+        - tax_jurisdiction_cd
+        - building_gross_area_qty
+        - building_unit_of_measure_cd
+        - cost_center_cd
+        - longitude_calculated_qty
+        - longitude_degree_nbr
+        - longitude_direction_cd
+        - longitude_second_nbr
+        - longitude_minute_nbr
+        - latitude_direction_cd
+        - latitude_calculated_qty
+        - latitude_degree_nbr
+        - latitude_minute_nbr
+        - latitude_second_nbr
+        - worker_wwid_nm
+        - worker_wwid
+        - building_company_cd
+        - campus_company_cd
+        - virtual_request_type_cd
+        - worker_type_cd
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelfoundry_enterprise_location_hierarchy
+      config:
+        meta:
+          description: Duplicate check on building_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - building_cd
+  - source_count_matches:
+      name: count_check_intelfoundry_enterprise_location_hierarchy
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      # Stage view is a 3-branch UNION ALL on ZDS_ZXI1_GEOHRY_ATTR_TEXT joined with plant/mfg data.
+      # IF filter = segregation_type_cd IN ('IF', ''): S4 plants NOT BETWEEN 4000-6999,
+      # plus all MDG plants ('' seg) and MDG manufacturing locations ('' seg).
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT l4.CHILD_VALUE AS plant_cd
+            FROM cp_master_data.sap_mdg_s4_ingest.ZDS_ZXI1_GEOHRY_ATTR_TEXT l1
+            LEFT JOIN cp_master_data.sap_mdg_s4_ingest.ZDS_ZXI1_GEOHRY_ATTR_TEXT l2
+              ON l1.child_fieldname = l2.parent_fieldname AND l1.child_value = l2.parent_value
+              AND l1.ODQ_CHANGEMODE != 'D' AND l2.ODQ_CHANGEMODE != 'D'
+            LEFT JOIN cp_master_data.sap_mdg_s4_ingest.ZDS_ZXI1_GEOHRY_ATTR_TEXT l3
+              ON l2.child_fieldname = l3.parent_fieldname AND l2.child_value = l3.parent_value
+              AND l3.ODQ_CHANGEMODE != 'D'
+            LEFT JOIN cp_master_data.sap_mdg_s4_ingest.ZDS_ZXI1_GEOHRY_ATTR_TEXT l4
+              ON l3.child_fieldname = l4.parent_fieldname AND l3.child_value = l4.parent_value
+              AND l4.ODQ_CHANGEMODE != 'D'
+            LEFT JOIN cp_master_data.sap_mdg_s4_ingest.ZDS_PLANT_ATTR_TEXT plnt
+              ON l4.child_value = plnt.plant AND plnt.ODQ_CHANGEMODE != 'D'
+            WHERE l1.parent_fieldname = 'ZXI1_GETY' AND l1.parent_value = 'GL'
+            AND plnt.plant IS NOT NULL
+            AND plnt.plant NOT BETWEEN '4000' AND '6999'
+            UNION ALL
+            SELECT plnt.Y0PLANT
+            FROM cp_master_data.sap_mdg_s4_ingest.ZDS_ZXI1_GEOHRY_ATTR_TEXT l1
+            INNER JOIN cp_master_data.sap_mdg_s4_ingest.ZDS_ZXI1_GEOHRY_ATTR_TEXT l2
+              ON l1.ZXI1_GETY = l2.ZXI1_GETY AND l1.CHILD_FIELDNAME = l2.PARENT_FIELDNAME
+              AND l1.CHILD_VALUE = l2.PARENT_VALUE AND l1.CHILD_FIELDNAME = 'ZXI1_GECD'
+              AND l1.ODQ_CHANGEMODE != 'D' AND l2.ODQ_CHANGEMODE != 'D'
+            INNER JOIN cp_master_data.sap_mdg_s4_ingest.ZDS_ZXI1_GEOHRY_ATTR_TEXT l3
+              ON l1.ZXI1_GETY = l3.ZXI1_GETY AND l2.CHILD_FIELDNAME = l3.PARENT_FIELDNAME
+              AND l2.CHILD_VALUE = l3.PARENT_VALUE AND l3.ODQ_CHANGEMODE != 'D'
+            LEFT JOIN cp_master_data.sap_mdg_s4_ingest.ZDS_LAND1_ATTR_TEXT cntr
+              ON l3.CHILD_VALUE = cntr.LAND1 AND cntr.ODQ_CHANGEMODE != 'D'
+            LEFT JOIN cp_master_data.mdgs4_ingest.yds_mdg_plant_attr_text plnt
+              ON cntr.LAND1 = plnt.cnty_plnt AND plnt.plty_plnt <> 'STRD'
+            WHERE plnt.Y0PLANT IS NOT NULL
+            AND plnt.y0plant NOT IN (
+              SELECT legacy_plant_cd FROM cp_master_data.location_cp.intelcorporate_plant_code_mapping
+            )
+            AND l1.PARENT_VALUE = 'GL'
+            UNION ALL
+            SELECT mf.YMFGLOCN
+            FROM cp_master_data.sap_mdg_s4_ingest.ZDS_ZXI1_GEOHRY_ATTR_TEXT l1
+            INNER JOIN cp_master_data.sap_mdg_s4_ingest.ZDS_ZXI1_GEOHRY_ATTR_TEXT l2
+              ON l1.ZXI1_GETY = l2.ZXI1_GETY AND l1.CHILD_FIELDNAME = l2.PARENT_FIELDNAME
+              AND l1.CHILD_VALUE = l2.PARENT_VALUE AND l1.CHILD_FIELDNAME = 'ZXI1_GECD'
+              AND l1.ODQ_CHANGEMODE != 'D' AND l2.ODQ_CHANGEMODE != 'D'
+            INNER JOIN cp_master_data.sap_mdg_s4_ingest.ZDS_ZXI1_GEOHRY_ATTR_TEXT l3
+              ON l1.ZXI1_GETY = l3.ZXI1_GETY AND l2.CHILD_FIELDNAME = l3.PARENT_FIELDNAME
+              AND l2.CHILD_VALUE = l3.PARENT_VALUE AND l3.ODQ_CHANGEMODE != 'D'
+            LEFT JOIN cp_master_data.sap_mdg_s4_ingest.ZDS_LAND1_ATTR_TEXT cntr
+              ON l3.CHILD_VALUE = cntr.LAND1 AND cntr.ODQ_CHANGEMODE != 'D'
+            LEFT JOIN cp_master_data.mdgs4_ingest.YDS_MDG_YMFGLOCN_ATTR_TEXT mf
+              ON cntr.LAND1 = mf.CNTY_MFGL
+            WHERE mf.YMFGLOCN IS NOT NULL
+            AND mf.YMFGLOCN NOT IN (
+              SELECT manufacturing_location_cd
+              FROM cp_master_data.location_cp.intelcorporate_plant_manufacturing_location_mapping
+            )
+            AND l1.PARENT_VALUE = 'GL'
+          )
+  config:
+    meta:
+      domain: Location
+      zone: IF
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.location_if.intelfoundry_enterprise_location_hierarchy
+  columns:
+  - name: building_cd
+    description: Building code (primary key)
+    data_type: string
+    tests:
+    - not_null
+  - name: building_nm
+    description: Building name
+    data_type: string
+  - name: is_building_virtual_ind
+    description: Is building virtual indicator
+    data_type: string
+  - name: campus_cd
+    description: Campus code
+    data_type: string
+  - name: campus_nm
+    description: Campus name
+    data_type: string
+  - name: intel_site_cd
+    description: Intel site code
+    data_type: string
+  - name: intel_site_nm
+    description: Intel site name
+    data_type: string
+  - name: intel_site_status_cd
+    description: Intel site status code
+    data_type: string
+  - name: intel_site_virtual_ind
+    description: Intel site virtual indicator
+    data_type: string
+  - name: country_subdivision_cd
+    description: Country subdivision code
+    data_type: string
+  - name: country_subdivision_nm
+    description: Country subdivision name
+    data_type: string
+  - name: geography_hierarchy_country_cd
+    description: Geography hierarchy country code
+    data_type: string
+  - name: international_standard_organization_country_three_cd
+    description: ISO country alpha-3 code
+    data_type: string
+  - name: country_status_cd
+    description: Country status code
+    data_type: string
+  - name: building_country_cd
+    description: Building country code
+    data_type: string
+  - name: country_nm
+    description: Country name
+    data_type: string
+  - name: sub_geography_cd
+    description: Sub-geography code
+    data_type: string
+  - name: sub_geography_nm
+    description: Sub-geography name
+    data_type: string
+  - name: geography_cd
+    description: Geography code
+    data_type: string
+  - name: geography_short_cd
+    description: Geography short code
+    data_type: string
+  - name: geography_nm
+    description: Geography name
+    data_type: string
+  - name: geography_type_cd
+    description: Geography type code
+    data_type: string
+  - name: geography_status_cd
+    description: Geography status code
+    data_type: string
+  - name: campus_duplicate_ind
+    description: Campus duplicate indicator
+    data_type: string
+  - name: campus_status_cd
+    description: Campus status code
+    data_type: string
+  - name: campus_virtual_ind
+    description: Campus virtual indicator
+    data_type: string
+  - name: building_status_cd
+    description: Building status code
+    data_type: string
+  - name: building_type_cd
+    description: Building type code
+    data_type: string
+  - name: virtual_location_type_cd
+    description: Virtual location type code
+    data_type: string
+  - name: building_effective_start_dt
+    description: Building effective start date
+    data_type: string
+  - name: building_effective_end_dt
+    description: Building effective end date
+    data_type: string
+  - name: international_standard_organization_country_two_cd
+    description: ISO country alpha-2 code
+    data_type: string
+  - name: country_long_nm
+    description: Country long name
+    data_type: string
+  - name: international_standard_organization_country_nbr
+    description: ISO country numeric code
+    data_type: string
+  - name: addressee_name_line_one_txt
+    description: Addressee name line 1
+    data_type: string
+  - name: addressee_name_line_two_txt
+    description: Addressee name line 2
+    data_type: string
+  - name: addressee_name_line_three_txt
+    description: Addressee name line 3
+    data_type: string
+  - name: addressee_name_line_four_txt
+    description: Addressee name line 4
+    data_type: string
+  - name: addressee_care_of_nm
+    description: Addressee care of name
+    data_type: string
+  - name: street_address_line_one_txt
+    description: Street address line 1
+    data_type: string
+  - name: street_address_line_two_txt
+    description: Street address line 2
+    data_type: string
+  - name: street_address_line_three_txt
+    description: Street address line 3
+    data_type: string
+  - name: street_address_line_four_txt
+    description: Street address line 4
+    data_type: string
+  - name: street_address_line_five_txt
+    description: Street address line 5
+    data_type: string
+  - name: district_nm
+    description: District name
+    data_type: string
+  - name: city_nm
+    description: City name
+    data_type: string
+  - name: postal_cd
+    description: Postal code
+    data_type: string
+  - name: building_virtual_ind
+    description: Building virtual indicator
+    data_type: string
+  - name: time_zone_cd
+    description: Time zone code
+    data_type: string
+  - name: transportation_zone_cd
+    description: Transportation zone code
+    data_type: string
+  - name: tax_jurisdiction_cd
+    description: Tax jurisdiction code
+    data_type: string
+  - name: building_gross_area_qty
+    description: Building gross area quantity
+    data_type: string
+  - name: building_unit_of_measure_cd
+    description: Building unit of measure code
+    data_type: string
+  - name: cost_center_cd
+    description: Cost center code
+    data_type: string
+  - name: longitude_calculated_qty
+    description: Longitude calculated quantity
+    data_type: string
+  - name: longitude_degree_nbr
+    description: Longitude degree number
+    data_type: string
+  - name: longitude_direction_cd
+    description: Longitude direction code
+    data_type: string
+  - name: longitude_second_nbr
+    description: Longitude seconds number
+    data_type: string
+  - name: longitude_minute_nbr
+    description: Longitude minutes number
+    data_type: string
+  - name: latitude_direction_cd
+    description: Latitude direction code
+    data_type: string
+  - name: latitude_calculated_qty
+    description: Latitude calculated quantity
+    data_type: string
+  - name: latitude_degree_nbr
+    description: Latitude degree number
+    data_type: string
+  - name: latitude_minute_nbr
+    description: Latitude minutes number
+    data_type: string
+  - name: latitude_second_nbr
+    description: Latitude seconds number
+    data_type: string
+  - name: worker_wwid_nm
+    description: Worker WWID name
+    data_type: string
+  - name: worker_wwid
+    description: Worker WWID
+    data_type: string
+  - name: building_company_cd
+    description: Building company code
+    data_type: string
+  - name: campus_company_cd
+    description: Campus company code
+    data_type: string
+  - name: virtual_request_type_cd
+    description: Virtual request type code
+    data_type: string
+  - name: worker_type_cd
+    description: Worker type code
+    data_type: string
+  - name: create_agent_id
+    description: Create agent ID
+    data_type: string
+  - name: create_dtm
+    description: Create datetime
+    data_type: string
+  - name: change_agent_id
+    description: Change agent ID
+    data_type: string
+  - name: change_dtm
+    description: Change datetime
+    data_type: string

@@ -1,0 +1,165 @@
+version: 2
+models:
+- name: transactional_business_address
+  description: Transactional Business Address - Business address master data from
+    SAP ECC ADRC table
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - address_nbr
+        - effective_start_dt
+        - international_version_id
+        - effective_end_dt
+        - address_form_type_cd
+        - addressee_one_txt
+        - addressee_two_txt
+        - addressee_three_txt
+        - addressee_four_txt
+        - care_of_nm
+        - city_nm
+        - district_nm
+        - postal_cd
+        - postal_code_box_nbr
+        - postal_box_city_nm
+        - postal_box_country_subdivision_cd
+        - transportation_zone_cd
+        - street_nm
+        - street_address_line_one_txt
+        - street_address_line_two_txt
+        - street_address_line_three_txt
+        - country_cd
+        - country_subdivision_cd
+        - address_group_cd
+        - search_short_description_one_txt
+        - search_short_description_two_txt
+        - language_cd
+        - time_zone_cd
+        - shipping_location_cd
+        - floor_txt
+        - source_system_nm
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_transactional_business_address
+      config:
+        meta:
+          description: Duplicate check on address_nbr
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - address_nbr
+  - source_count_matches:
+      name: count_check_transactional_business_address
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      arguments:
+        source_schema: cp_enterprise_general.sap_ecc_ingest
+        source_table: adrc
+  config:
+    meta:
+      domain: Location
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.location_ip.transactional_business_address
+  columns:
+  - name: address_nbr
+    description: Address number (primary key)
+    data_type: string
+    tests:
+    - not_null
+  - name: effective_start_dt
+    description: Effective start date
+    data_type: string
+  - name: international_version_id
+    description: International version ID
+    data_type: string
+  - name: effective_end_dt
+    description: Effective end date
+    data_type: string
+  - name: address_form_type_cd
+    description: Address form type code
+    data_type: string
+  - name: addressee_one_txt
+    description: Addressee name line 1
+    data_type: string
+  - name: addressee_two_txt
+    description: Addressee name line 2
+    data_type: string
+  - name: addressee_three_txt
+    description: Addressee name line 3
+    data_type: string
+  - name: addressee_four_txt
+    description: Addressee name line 4
+    data_type: string
+  - name: care_of_nm
+    description: Care of name
+    data_type: string
+  - name: city_nm
+    description: City name
+    data_type: string
+  - name: district_nm
+    description: District name
+    data_type: string
+  - name: postal_cd
+    description: Postal code
+    data_type: string
+  - name: postal_code_box_nbr
+    description: Postal code box number
+    data_type: string
+  - name: postal_box_city_nm
+    description: Postal box city name
+    data_type: string
+  - name: postal_box_country_subdivision_cd
+    description: Postal box country subdivision code
+    data_type: string
+  - name: transportation_zone_cd
+    description: Transportation zone code
+    data_type: string
+  - name: street_nm
+    description: Street name
+    data_type: string
+  - name: street_address_line_one_txt
+    description: Street address line 1
+    data_type: string
+  - name: street_address_line_two_txt
+    description: Street address line 2
+    data_type: string
+  - name: street_address_line_three_txt
+    description: Street address line 3
+    data_type: string
+  - name: country_cd
+    description: Country code
+    data_type: string
+  - name: country_subdivision_cd
+    description: Country subdivision code
+    data_type: string
+  - name: address_group_cd
+    description: Address group code
+    data_type: string
+  - name: search_short_description_one_txt
+    description: Search short description 1
+    data_type: string
+  - name: search_short_description_two_txt
+    description: Search short description 2
+    data_type: string
+  - name: language_cd
+    description: Language code
+    data_type: string
+  - name: time_zone_cd
+    description: Time zone code
+    data_type: string
+  - name: shipping_location_cd
+    description: Shipping location code
+    data_type: string
+  - name: floor_txt
+    description: Floor text
+    data_type: string
+  - name: source_system_nm
+    description: Source system name
+    data_type: string
+  - name: change_dtm
+    description: Change datetime
+    data_type: string

@@ -1,0 +1,107 @@
+version: 2
+models:
+- name: intelproducts_country_subdivision
+  description: Intel Products Country Subdivision - Country subdivision (region/state)
+    master data with geographic and timezone attributes
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - country_subdivision_cd
+        - country_subdivision_nm
+        - country_cd
+        - country_nm
+        - latitude_degree_nbr
+        - longitude_degree_nbr
+        - timezone_cd
+        - default_timezone_ind
+        - country_subdivision_status_cd
+        - country_subdivision_status_start_dt
+        - country_subdivision_status_end_dt
+        - industry_standard_ind
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelproducts_country_subdivision
+      config:
+        meta:
+          description: Duplicate check on country_subdivision_cd + country_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - country_subdivision_cd
+        - country_cd
+  - source_count_matches:
+      name: count_check_intelproducts_country_subdivision
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      # Direct raw source - ZDS_REGIO_ATTR_TEXT, no plant-based segregation.
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count
+          FROM cp_master_data.sap_mdg_s4_ingest.ZDS_REGIO_ATTR_TEXT
+          WHERE ODQ_CHANGEMODE != 'D'
+  config:
+    meta:
+      domain: Location
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.location_ip.intelproducts_country_subdivision
+  columns:
+  - name: country_subdivision_cd
+    description: Country subdivision code (primary key)
+    data_type: string
+    tests:
+    - not_null
+  - name: country_subdivision_nm
+    description: Country subdivision name
+    data_type: string
+  - name: country_cd
+    description: Country code (primary key)
+    data_type: string
+    tests:
+    - not_null
+  - name: country_nm
+    description: Country name
+    data_type: string
+  - name: latitude_degree_nbr
+    description: Latitude degree number
+    data_type: string
+  - name: longitude_degree_nbr
+    description: Longitude degree number
+    data_type: string
+  - name: timezone_cd
+    description: Timezone code
+    data_type: string
+  - name: default_timezone_ind
+    description: Default timezone indicator
+    data_type: string
+  - name: country_subdivision_status_cd
+    description: Country subdivision status code
+    data_type: string
+  - name: country_subdivision_status_start_dt
+    description: Country subdivision status start date
+    data_type: string
+  - name: country_subdivision_status_end_dt
+    description: Country subdivision status end date
+    data_type: string
+  - name: industry_standard_ind
+    description: Industry standard indicator
+    data_type: string
+  - name: create_agent_id
+    description: Create agent ID
+    data_type: string
+  - name: create_dtm
+    description: Create datetime
+    data_type: string
+  - name: change_agent_id
+    description: Change agent ID
+    data_type: string
+  - name: change_dtm
+    description: Change datetime
+    data_type: string

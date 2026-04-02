@@ -27,6 +27,10 @@ models:
       +schema: supplier_if
     location:
       +schema: location_cp
+    location_if:
+      +schema: location_if
+    location_ip:
+      +schema: location_ip
     customer:
       +schema: customer_cp
     customer_if:

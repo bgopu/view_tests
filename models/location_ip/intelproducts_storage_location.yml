@@ -1,0 +1,262 @@
+version: 2
+models:
+- name: intelproducts_storage_location
+  description: Intel Products Storage Location - Storage location attributes and address
+    information filtered to IP segregation (plant codes 4000-6999 and MDG legacy IP plants)
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - plant_cd
+        - storage_location_cd
+        - address_sequence_nbr
+        - storage_location_nm
+        - freezing_book_inventory_allowed_ind
+        - negative_stocks_allowed_ind
+        - authorization_ind
+        - handling_unit_requirement_ind
+        - storage_location_material_requirement_planning_ind
+        - addressee_name_line_one_txt
+        - addressee_name_line_two_txt
+        - addressee_name_line_three_txt
+        - addressee_name_line_four_txt
+        - search_term_one_txt
+        - search_term_two_txt
+        - addressee_care_of_nm
+        - street_address_line_one_txt
+        - street_address_line_two_txt
+        - street_address_line_three_txt
+        - street_address_line_four_txt
+        - street_address_line_five_txt
+        - district_nm
+        - city_nm
+        - country_subdivision_cd
+        - country_cd
+        - postal_cd
+        - time_zone_cd
+        - storage_location_status_cd
+        - storage_location_effective_start_dt
+        - storage_location_effective_end_dt
+        - storage_location_type_cd
+        - worldwide_indirect_inventory_next_generation_system_server_id
+        - storage_location_shareable_ind
+        - bunker_ind
+        - copper_ind
+        - harvest_ind
+        - linkage_storage_location_cd
+        - supplier_id
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+        - manufacturing_factory_cd
+        - warehouse_id
+        - company_cd
+        - country_nm
+        - tax_jurisdiction_cd
+        - transportation_zone_cd
+        - address_group_cd
+        - manufacturing_purpose_cd
+        - manufacturing_purpose_nm
+  - no_duplicates:
+      name: duplicate_check_intelproducts_storage_location
+      config:
+        meta:
+          description: Duplicate check on plant_cd + storage_location_cd + address_sequence_nbr
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - plant_cd
+        - storage_location_cd
+        - address_sequence_nbr
+  - source_count_matches:
+      name: count_check_intelproducts_storage_location
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      # Stage view is UNION ALL of ZDS_LGORT_ATTR_TEXT (S4 MDG) and YDS_MDG_0STOR_LOC_ATTR_TEXT (MDG).
+      # IP filter: S4 MDG PLANT BETWEEN 4000-6999.
+      # MDG branch: legacy IP storage locations IN plant_storage_location_mapping.
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT PLANT AS plant_cd, LGORT AS storage_location_cd
+            FROM cp_master_data.sap_mdg_s4_ingest.ZDS_LGORT_ATTR_TEXT
+            WHERE ODQ_CHANGEMODE != 'D'
+            AND PLANT BETWEEN '4000' AND '6999'
+            UNION ALL
+            SELECT Y0PLANT, YSTOR_LOC
+            FROM cp_master_data.mdgs4_ingest.YDS_MDG_0STOR_LOC_ATTR_TEXT
+            WHERE (YSTOR_LOC, Y0PLANT) IN (
+              SELECT legacy_storage_location_cd, legacy_plant_cd
+              FROM cp_master_data.location_stage.plant_storage_location_mapping
+            )
+          )
+  config:
+    meta:
+      domain: Location
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.location_ip.intelproducts_storage_location
+  columns:
+  - name: plant_cd
+    description: Plant code (primary key)
+    data_type: string
+    tests:
+    - not_null
+  - name: storage_location_cd
+    description: Storage location code (primary key)
+    data_type: string
+    tests:
+    - not_null
+  - name: address_sequence_nbr
+    description: Address sequence number (primary key)
+    data_type: string
+    tests:
+    - not_null
+  - name: storage_location_nm
+    description: Storage location name
+    data_type: string
+  - name: freezing_book_inventory_allowed_ind
+    description: Freezing book inventory allowed indicator
+    data_type: string
+  - name: negative_stocks_allowed_ind
+    description: Negative stocks allowed indicator
+    data_type: string
+  - name: authorization_ind
+    description: Authorization indicator
+    data_type: string
+  - name: handling_unit_requirement_ind
+    description: Handling unit requirement indicator
+    data_type: string
+  - name: storage_location_material_requirement_planning_ind
+    description: Storage location MRP indicator
+    data_type: string
+  - name: addressee_name_line_one_txt
+    description: Addressee name line 1
+    data_type: string
+  - name: addressee_name_line_two_txt
+    description: Addressee name line 2
+    data_type: string
+  - name: addressee_name_line_three_txt
+    description: Addressee name line 3
+    data_type: string
+  - name: addressee_name_line_four_txt
+    description: Addressee name line 4
+    data_type: string
+  - name: search_term_one_txt
+    description: Search term 1
+    data_type: string
+  - name: search_term_two_txt
+    description: Search term 2
+    data_type: string
+  - name: addressee_care_of_nm
+    description: Addressee care of name
+    data_type: string
+  - name: street_address_line_one_txt
+    description: Street address line 1
+    data_type: string
+  - name: street_address_line_two_txt
+    description: Street address line 2
+    data_type: string
+  - name: street_address_line_three_txt
+    description: Street address line 3
+    data_type: string
+  - name: street_address_line_four_txt
+    description: Street address line 4
+    data_type: string
+  - name: street_address_line_five_txt
+    description: Street address line 5
+    data_type: string
+  - name: district_nm
+    description: District name
+    data_type: string
+  - name: city_nm
+    description: City name
+    data_type: string
+  - name: country_subdivision_cd
+    description: Country subdivision code
+    data_type: string
+  - name: country_cd
+    description: Country code
+    data_type: string
+  - name: postal_cd
+    description: Postal code
+    data_type: string
+  - name: time_zone_cd
+    description: Time zone code
+    data_type: string
+  - name: storage_location_status_cd
+    description: Storage location status code
+    data_type: string
+  - name: storage_location_effective_start_dt
+    description: Storage location effective start date
+    data_type: string
+  - name: storage_location_effective_end_dt
+    description: Storage location effective end date
+    data_type: string
+  - name: storage_location_type_cd
+    description: Storage location type code
+    data_type: string
+  - name: worldwide_indirect_inventory_next_generation_system_server_id
+    description: WIINGS server ID
+    data_type: string
+  - name: storage_location_shareable_ind
+    description: Storage location shareable indicator
+    data_type: string
+  - name: bunker_ind
+    description: Bunker indicator
+    data_type: string
+  - name: copper_ind
+    description: Copper indicator
+    data_type: string
+  - name: harvest_ind
+    description: Harvest indicator
+    data_type: string
+  - name: linkage_storage_location_cd
+    description: Linkage storage location code
+    data_type: string
+  - name: supplier_id
+    description: Supplier ID
+    data_type: string
+  - name: create_agent_id
+    description: Create agent ID
+    data_type: string
+  - name: create_dtm
+    description: Create datetime
+    data_type: string
+  - name: change_agent_id
+    description: Change agent ID
+    data_type: string
+  - name: change_dtm
+    description: Change datetime
+    data_type: string
+  - name: manufacturing_factory_cd
+    description: Manufacturing factory code
+    data_type: string
+  - name: warehouse_id
+    description: Warehouse ID
+    data_type: string
+  - name: company_cd
+    description: Company code
+    data_type: string
+  - name: country_nm
+    description: Country name
+    data_type: string
+  - name: tax_jurisdiction_cd
+    description: Tax jurisdiction code
+    data_type: string
+  - name: transportation_zone_cd
+    description: Transportation zone code
+    data_type: string
+  - name: address_group_cd
+    description: Address group code
+    data_type: string
+  - name: manufacturing_purpose_cd
+    description: Manufacturing purpose code
+    data_type: string
+  - name: manufacturing_purpose_nm
+    description: Manufacturing purpose name
+    data_type: string

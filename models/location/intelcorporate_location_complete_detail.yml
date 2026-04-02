@@ -1,0 +1,279 @@
+version: 2
+models:
+- name: intelcorporate_location_complete_detail
+  description: Intel Corporate Location Complete Detail - Consolidated view of building,
+    campus, Intel site, and geography attributes
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - building_cd
+        - building_nm
+        - actual_building_type_cd
+        - building_type_cd
+        - building_type_nm
+        - building_category_cd
+        - building_category_nm
+        - building_area_qty
+        - building_area_unit_of_measure_cd
+        - building_tenancy_cd
+        - building_street_address_line_one_txt
+        - building_street_address_line_two_txt
+        - building_city_nm
+        - building_country_subdivision_cd
+        - building_country_subdivision_nm
+        - building_country_cd
+        - building_country_nm
+        - building_postal_cd
+        - building_addressee_care_of_name
+        - building_campus_cd
+        - building_effective_start_dt
+        - building_effective_end_dt
+        - building_active_status_cd
+        - building_virtual_ind
+        - virtual_request_type_cd
+        - campus_cd
+        - campus_nm
+        - campus_effective_start_dt
+        - campus_effective_end_dt
+        - campus_street_address_line_one_txt
+        - campus_street_address_line_two_txt
+        - campus_city_nm
+        - campus_postal_cd
+        - campus_country_subdivision_cd
+        - campus_country_subdivision_nm
+        - campus_country_cd
+        - campus_country_nm
+        - campus_active_status_cd
+        - campus_virtual_ind
+        - plant_type_cd
+        - campus_create_dtm
+        - campus_change_dtm
+        - intel_site_cd
+        - intel_site_nm
+        - intel_site_effective_start_dt
+        - intel_site_effective_end_dt
+        - intel_site_virtual_ind
+        - intel_site_status_cd
+        - intel_site_country_subdivision_cd
+        - intel_site_country_subdivision_nm
+        - intel_site_country_cd
+        - intel_site_country_nm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelcorporate_location_complete_detail
+      config:
+        meta:
+          description: Duplicate check on building_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - building_cd
+  - source_count_matches:
+      name: count_check_intelcorporate_location_complete_detail
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      # Stage view is UNION ALL of ZDS_STAND_ATTR_TEXT (S4 MDG) and YDS_MDG_0MAINTLOC_ATTR_TEXT (MDG).
+      # MDG branch filters: only buildings with active cs_workspace record, plant not null,
+      # and plant not in legacy IP mapping (dedup between sources).
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT STAND AS building_cd
+            FROM cp_master_data.sap_mdg_s4_ingest.ZDS_STAND_ATTR_TEXT
+            UNION ALL
+            SELECT bldg.YASSETLOC AS building_cd
+            FROM cp_master_data.mdgs4_ingest.YDS_MDG_0MAINTLOC_ATTR_TEXT bldg
+            LEFT JOIN cp_facilities.cs_workspace.building ws_bldg ON bldg.YASSETLOC = ws_bldg.building_cd
+            LEFT JOIN cp_master_data.mdgs4_ingest.YDS_MDG_PLANT_ATTR_TEXT plnt ON bldg.Y0PLANT = plnt.Y0PLANT
+            WHERE ws_bldg.building_cd = 'Active'
+            AND plnt.Y0PLANT IS NOT NULL
+            AND plnt.Y0PLANT NOT IN (
+              SELECT DISTINCT legacyplantcd
+              FROM cp_enterprise_general.profisee_ingest.viaoplantmap_ip_legacyiaoplantmapping
+              WHERE legacyplantcd IS NOT NULL
+            )
+          )
+  config:
+    meta:
+      domain: Location
+      zone: CP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.location_cp.intelcorporate_location_complete_detail
+  columns:
+  - name: building_cd
+    description: Building code (primary key)
+    data_type: string
+    tests:
+    - not_null
+  - name: building_nm
+    description: Building name
+    data_type: string
+  - name: actual_building_type_cd
+    description: Actual building type code
+    data_type: string
+  - name: building_type_cd
+    description: Building type code
+    data_type: string
+  - name: building_type_nm
+    description: Building type name
+    data_type: string
+  - name: building_category_cd
+    description: Building category code
+    data_type: string
+  - name: building_category_nm
+    description: Building category name
+    data_type: string
+  - name: building_area_qty
+    description: Building area quantity
+    data_type: string
+  - name: building_area_unit_of_measure_cd
+    description: Building area unit of measure code
+    data_type: string
+  - name: building_tenancy_cd
+    description: Building tenancy code
+    data_type: string
+  - name: building_street_address_line_one_txt
+    description: Building street address line 1
+    data_type: string
+  - name: building_street_address_line_two_txt
+    description: Building street address line 2
+    data_type: string
+  - name: building_city_nm
+    description: Building city name
+    data_type: string
+  - name: building_country_subdivision_cd
+    description: Building country subdivision code
+    data_type: string
+  - name: building_country_subdivision_nm
+    description: Building country subdivision name
+    data_type: string
+  - name: building_country_cd
+    description: Building country code
+    data_type: string
+  - name: building_country_nm
+    description: Building country name
+    data_type: string
+  - name: building_postal_cd
+    description: Building postal code
+    data_type: string
+  - name: building_addressee_care_of_name
+    description: Building addressee care of name
+    data_type: string
+  - name: building_campus_cd
+    description: Building campus code
+    data_type: string
+  - name: building_effective_start_dt
+    description: Building effective start date
+    data_type: string
+  - name: building_effective_end_dt
+    description: Building effective end date
+    data_type: string
+  - name: building_active_status_cd
+    description: Building active status code
+    data_type: string
+  - name: building_virtual_ind
+    description: Building virtual indicator
+    data_type: string
+  - name: virtual_request_type_cd
+    description: Virtual request type code
+    data_type: string
+  - name: campus_cd
+    description: Campus code
+    data_type: string
+  - name: campus_nm
+    description: Campus name
+    data_type: string
+  - name: campus_effective_start_dt
+    description: Campus effective start date
+    data_type: string
+  - name: campus_effective_end_dt
+    description: Campus effective end date
+    data_type: string
+  - name: campus_street_address_line_one_txt
+    description: Campus street address line 1
+    data_type: string
+  - name: campus_street_address_line_two_txt
+    description: Campus street address line 2
+    data_type: string
+  - name: campus_city_nm
+    description: Campus city name
+    data_type: string
+  - name: campus_postal_cd
+    description: Campus postal code
+    data_type: string
+  - name: campus_country_subdivision_cd
+    description: Campus country subdivision code
+    data_type: string
+  - name: campus_country_subdivision_nm
+    description: Campus country subdivision name
+    data_type: string
+  - name: campus_country_cd
+    description: Campus country code
+    data_type: string
+  - name: campus_country_nm
+    description: Campus country name
+    data_type: string
+  - name: campus_active_status_cd
+    description: Campus active status code
+    data_type: string
+  - name: campus_virtual_ind
+    description: Campus virtual indicator
+    data_type: string
+  - name: plant_type_cd
+    description: Plant type code
+    data_type: string
+  - name: campus_create_dtm
+    description: Campus create datetime
+    data_type: string
+  - name: campus_change_dtm
+    description: Campus change datetime
+    data_type: string
+  - name: intel_site_cd
+    description: Intel site code
+    data_type: string
+  - name: intel_site_nm
+    description: Intel site name
+    data_type: string
+  - name: intel_site_effective_start_dt
+    description: Intel site effective start date
+    data_type: string
+  - name: intel_site_effective_end_dt
+    description: Intel site effective end date
+    data_type: string
+  - name: intel_site_virtual_ind
+    description: Intel site virtual indicator
+    data_type: string
+  - name: intel_site_status_cd
+    description: Intel site status code
+    data_type: string
+  - name: intel_site_country_subdivision_cd
+    description: Intel site country subdivision code
+    data_type: string
+  - name: intel_site_country_subdivision_nm
+    description: Intel site country subdivision name
+    data_type: string
+  - name: intel_site_country_cd
+    description: Intel site country code
+    data_type: string
+  - name: intel_site_country_nm
+    description: Intel site country name
+    data_type: string
+  - name: create_agent_id
+    description: Create agent ID
+    data_type: string
+  - name: create_dtm
+    description: Create datetime
+    data_type: string
+  - name: change_agent_id
+    description: Change agent ID
+    data_type: string
+  - name: change_dtm
+    description: Change datetime
+    data_type: string

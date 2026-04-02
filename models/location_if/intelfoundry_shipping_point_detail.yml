@@ -1,0 +1,179 @@
+version: 2
+models:
+- name: intelfoundry_shipping_point_detail
+  description: Intel Foundry Shipping Point Detail - Shipping point attributes and
+    plant associations filtered to IF segregation (plant codes 1000-3999 and MDG plants)
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - shipping_point_cd
+        - factory_calendar_cd
+        - shipping_point_nm
+        - country_cd
+        - country_subdivision_cd
+        - city_nm
+        - district_nm
+        - addressee_care_of_nm
+        - addressee_name_line_one_txt
+        - addressee_name_line_two_txt
+        - addressee_name_line_three_txt
+        - addressee_name_line_four_txt
+        - street_address_line_one_txt
+        - street_address_line_two_txt
+        - street_address_line_three_txt
+        - street_address_line_four_txt
+        - street_address_line_five_txt
+        - postal_cd
+        - plant_cd
+        - shipping_point_plant_association_status_cd
+        - shipping_point_plant_association_effective_start_dt
+        - shipping_point_plant_association_effective_end_dt
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+        - country_nm
+        - country_subdivision_nm
+        - tax_jurisdiction_cd
+        - address_group_cd
+  - no_duplicates:
+      name: duplicate_check_intelfoundry_shipping_point_detail
+      config:
+        meta:
+          description: Duplicate check on shipping_point_cd + plant_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - shipping_point_cd
+        - plant_cd
+  - source_count_matches:
+      name: count_check_intelfoundry_shipping_point_detail
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      # Stage view is UNION ALL of ZDS_ZXI1_SHPT_ATTR_TEXT (S4 MDG, fan-out via SHPL association)
+      # and yds_mdg_yshippnt_attr_text (MDG). IF filter = S4 plant NOT BETWEEN 4000-6999.
+      # MDG branch always '' segregation; filtered: plant not in legacy IP mapping.
+      arguments:
+        source_count_sql: |
+          SELECT (
+            SELECT COUNT(*)
+            FROM cp_master_data.sap_mdg_s4_ingest.ZDS_ZXI1_SHPT_ATTR_TEXT a
+            LEFT JOIN cp_master_data.sap_mdg_s4_ingest.ZDS_ZXI1_SHPL_ATTR_TEXT d
+              ON a.ZXI1_SHPT = d.ZXI1_SHPT AND d.ODQ_CHANGEMODE != 'D'
+            WHERE a.ODQ_CHANGEMODE != 'D'
+            AND (d.PLANT NOT BETWEEN '4000' AND '6999' OR d.PLANT IS NULL)
+          ) + (
+            SELECT COUNT(*)
+            FROM cp_master_data.mdgs4_ingest.yds_mdg_yshippnt_attr_text a
+            LEFT JOIN cp_master_data.mdgs4_ingest.YDS_MDG_YSHPPTPLT_ATTR_TEXT d
+              ON a.YSHIPPNT = d.YSHIPPNT
+            WHERE d.Y0PLANT NOT IN (
+              SELECT DISTINCT legacy_plant_cd
+              FROM cp_master_data.location_cp.intelcorporate_plant_code_mapping
+            )
+          ) as source_row_count
+  config:
+    meta:
+      domain: Location
+      zone: IF
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.location_if.intelfoundry_shipping_point_detail
+  columns:
+  - name: shipping_point_cd
+    description: Shipping point code (primary key)
+    data_type: string
+    tests:
+    - not_null
+  - name: factory_calendar_cd
+    description: Factory calendar code
+    data_type: string
+  - name: shipping_point_nm
+    description: Shipping point name
+    data_type: string
+  - name: country_cd
+    description: Country code
+    data_type: string
+  - name: country_subdivision_cd
+    description: Country subdivision code
+    data_type: string
+  - name: city_nm
+    description: City name
+    data_type: string
+  - name: district_nm
+    description: District name
+    data_type: string
+  - name: addressee_care_of_nm
+    description: Addressee care of name
+    data_type: string
+  - name: addressee_name_line_one_txt
+    description: Addressee name line 1
+    data_type: string
+  - name: addressee_name_line_two_txt
+    description: Addressee name line 2
+    data_type: string
+  - name: addressee_name_line_three_txt
+    description: Addressee name line 3
+    data_type: string
+  - name: addressee_name_line_four_txt
+    description: Addressee name line 4
+    data_type: string
+  - name: street_address_line_one_txt
+    description: Street address line 1
+    data_type: string
+  - name: street_address_line_two_txt
+    description: Street address line 2
+    data_type: string
+  - name: street_address_line_three_txt
+    description: Street address line 3
+    data_type: string
+  - name: street_address_line_four_txt
+    description: Street address line 4
+    data_type: string
+  - name: street_address_line_five_txt
+    description: Street address line 5
+    data_type: string
+  - name: postal_cd
+    description: Postal code
+    data_type: string
+  - name: plant_cd
+    description: Plant code (primary key with shipping_point_cd)
+    data_type: string
+    tests:
+    - not_null
+  - name: shipping_point_plant_association_status_cd
+    description: Shipping point-plant association status code
+    data_type: string
+  - name: shipping_point_plant_association_effective_start_dt
+    description: Shipping point-plant association effective start date
+    data_type: string
+  - name: shipping_point_plant_association_effective_end_dt
+    description: Shipping point-plant association effective end date
+    data_type: string
+  - name: create_agent_id
+    description: Create agent ID
+    data_type: string
+  - name: create_dtm
+    description: Create datetime
+    data_type: string
+  - name: change_agent_id
+    description: Change agent ID
+    data_type: string
+  - name: change_dtm
+    description: Change datetime
+    data_type: string
+  - name: country_nm
+    description: Country name
+    data_type: string
+  - name: country_subdivision_nm
+    description: Country subdivision name
+    data_type: string
+  - name: tax_jurisdiction_cd
+    description: Tax jurisdiction code
+    data_type: string
+  - name: address_group_cd
+    description: Address group code
+    data_type: string

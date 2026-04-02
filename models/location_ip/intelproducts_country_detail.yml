@@ -1,0 +1,248 @@
+version: 2
+models:
+- name: intelproducts_country_detail
+  description: Intel Products Country Detail - Country master data with geographic,
+    timezone, and administrative attributes
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - country_cd
+        - country_nm
+        - country_long_nm
+        - currency_cd
+        - address_layout_txt
+        - intel_trade_currency_cd
+        - date_format_cd
+        - international_standard_organization_country_two_cd
+        - international_standard_organization_country_three_cd
+        - intra_state_country_cd
+        - international_standard_organization_country_nbr
+        - exchange_rate_type_cd
+        - alternate_country_cd
+        - vehicle_country_cd
+        - foreign_trade_statistics_cd
+        - postal_code_length_nbr
+        - post_office_box_rule_cd
+        - post_office_box_required_ind
+        - print_country_name_ind
+        - decimal_point_format_cd
+        - european_union_member_ind
+        - net_tax_base_ind
+        - net_discount_base_ind
+        - capital_goods_ind
+        - country_nationality_nm
+        - country_nationality_long_nm
+        - tax_procedure_cd
+        - language_cd
+        - country_market_type_cd
+        - country_status_effective_start_dt
+        - country_status_effective_end_dt
+        - country_status_cd
+        - latitude_degree_nbr
+        - longitude_degree_nbr
+        - geo_coder_order_nbr
+        - geo_coder_source_code_id
+        - exclusive_geo_coder_ind
+        - postal_cd
+        - postal_timezone_cd
+        - postal_timezone_code_dsc
+        - country_timezone_cd
+        - country_timezone_code_dsc
+        - default_timezone_ind
+        - international_from_dialling_cd
+        - international_to_dialling_cd
+        - from_abroad_digit_delete_ind
+        - foreign_telex_from_cd
+        - foreign_telex_to_cd
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelproducts_country_detail
+      config:
+        meta:
+          description: Duplicate check on country_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - country_cd
+  - source_count_matches:
+      name: count_check_intelproducts_country_detail
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      # Direct raw source - ZDS_LAND1_ATTR_TEXT, no plant-based segregation.
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count
+          FROM cp_master_data.sap_mdg_s4_ingest.ZDS_LAND1_ATTR_TEXT
+          WHERE ODQ_CHANGEMODE != 'D'
+  config:
+    meta:
+      domain: Location
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.location_ip.intelproducts_country_detail
+  columns:
+  - name: country_cd
+    description: Country code (primary key)
+    data_type: string
+    tests:
+    - not_null
+  - name: country_nm
+    description: Country name
+    data_type: string
+  - name: country_long_nm
+    description: Country long name
+    data_type: string
+  - name: currency_cd
+    description: Currency code
+    data_type: string
+  - name: address_layout_txt
+    description: Address layout text
+    data_type: string
+  - name: intel_trade_currency_cd
+    description: Intel trade currency code
+    data_type: string
+  - name: date_format_cd
+    description: Date format code
+    data_type: string
+  - name: international_standard_organization_country_two_cd
+    description: ISO country alpha-2 code
+    data_type: string
+  - name: international_standard_organization_country_three_cd
+    description: ISO country alpha-3 code
+    data_type: string
+  - name: intra_state_country_cd
+    description: Intra-state country code
+    data_type: string
+  - name: international_standard_organization_country_nbr
+    description: ISO country numeric code
+    data_type: string
+  - name: exchange_rate_type_cd
+    description: Exchange rate type code
+    data_type: string
+  - name: alternate_country_cd
+    description: Alternate country code
+    data_type: string
+  - name: vehicle_country_cd
+    description: Vehicle country code
+    data_type: string
+  - name: foreign_trade_statistics_cd
+    description: Foreign trade statistics code
+    data_type: string
+  - name: postal_code_length_nbr
+    description: Postal code length number
+    data_type: string
+  - name: post_office_box_rule_cd
+    description: Post office box rule code
+    data_type: string
+  - name: post_office_box_required_ind
+    description: Post office box required indicator
+    data_type: string
+  - name: print_country_name_ind
+    description: Print country name indicator
+    data_type: string
+  - name: decimal_point_format_cd
+    description: Decimal point format code
+    data_type: string
+  - name: european_union_member_ind
+    description: European Union member indicator
+    data_type: string
+  - name: net_tax_base_ind
+    description: Net tax base indicator
+    data_type: string
+  - name: net_discount_base_ind
+    description: Net discount base indicator
+    data_type: string
+  - name: capital_goods_ind
+    description: Capital goods indicator
+    data_type: string
+  - name: country_nationality_nm
+    description: Country nationality name
+    data_type: string
+  - name: country_nationality_long_nm
+    description: Country nationality long name
+    data_type: string
+  - name: tax_procedure_cd
+    description: Tax procedure code
+    data_type: string
+  - name: language_cd
+    description: Language code
+    data_type: string
+  - name: country_market_type_cd
+    description: Country market type code
+    data_type: string
+  - name: country_status_effective_start_dt
+    description: Country status effective start date
+    data_type: string
+  - name: country_status_effective_end_dt
+    description: Country status effective end date
+    data_type: string
+  - name: country_status_cd
+    description: Country status code
+    data_type: string
+  - name: latitude_degree_nbr
+    description: Latitude degree number
+    data_type: string
+  - name: longitude_degree_nbr
+    description: Longitude degree number
+    data_type: string
+  - name: geo_coder_order_nbr
+    description: Geo coder order number
+    data_type: string
+  - name: geo_coder_source_code_id
+    description: Geo coder source code ID
+    data_type: string
+  - name: exclusive_geo_coder_ind
+    description: Exclusive geo coder indicator
+    data_type: string
+  - name: postal_cd
+    description: Postal code
+    data_type: string
+  - name: postal_timezone_cd
+    description: Postal timezone code
+    data_type: string
+  - name: postal_timezone_code_dsc
+    description: Postal timezone code description
+    data_type: string
+  - name: country_timezone_cd
+    description: Country timezone code
+    data_type: string
+  - name: country_timezone_code_dsc
+    description: Country timezone code description
+    data_type: string
+  - name: default_timezone_ind
+    description: Default timezone indicator
+    data_type: string
+  - name: international_from_dialling_cd
+    description: International from dialling code
+    data_type: string
+  - name: international_to_dialling_cd
+    description: International to dialling code
+    data_type: string
+  - name: from_abroad_digit_delete_ind
+    description: From abroad digit delete indicator
+    data_type: string
+  - name: foreign_telex_from_cd
+    description: Foreign telex from code
+    data_type: string
+  - name: foreign_telex_to_cd
+    description: Foreign telex to code
+    data_type: string
+  - name: create_agent_id
+    description: Create agent ID
+    data_type: string
+  - name: create_dtm
+    description: Create datetime
+    data_type: string
+  - name: change_agent_id
+    description: Change agent ID
+    data_type: string
+  - name: change_dtm
+    description: Change datetime
+    data_type: string

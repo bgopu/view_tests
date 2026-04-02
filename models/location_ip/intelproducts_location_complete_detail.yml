@@ -1,0 +1,279 @@
+version: 2
+models:
+- name: intelproducts_location_complete_detail
+  description: Intel Products Location Complete Detail - Building, campus, Intel site,
+    and geography attributes filtered to IP segregation (plant codes 4000-6999)
+  tests:
+  - expect_columns_to_exist:
+      arguments:
+        column_list:
+        - source_system_nm
+        - building_cd
+        - building_nm
+        - actual_building_type_cd
+        - building_type_cd
+        - building_type_nm
+        - building_category_cd
+        - building_category_nm
+        - building_street_address_line_one_txt
+        - building_street_address_line_two_txt
+        - building_city_nm
+        - building_country_subdivision_cd
+        - building_country_subdivision_nm
+        - building_country_cd
+        - building_country_nm
+        - building_postal_cd
+        - building_addressee_care_of_name
+        - building_campus_cd
+        - building_effective_start_dt
+        - building_effective_end_dt
+        - building_active_status_cd
+        - building_virtual_ind
+        - campus_cd
+        - campus_nm
+        - campus_effective_start_dt
+        - campus_effective_end_dt
+        - campus_street_address_line_one_txt
+        - campus_street_address_line_two_txt
+        - campus_city_nm
+        - campus_postal_cd
+        - campus_country_subdivision_cd
+        - campus_country_subdivision_nm
+        - campus_country_cd
+        - campus_country_nm
+        - campus_active_status_cd
+        - plant_type_cd
+        - campus_create_dtm
+        - campus_change_dtm
+        - intel_site_cd
+        - intel_site_nm
+        - intel_site_effective_start_dt
+        - intel_site_effective_end_dt
+        - intel_site_virtual_ind
+        - intel_site_status_cd
+        - intel_site_country_subdivision_cd
+        - intel_site_country_subdivision_nm
+        - intel_site_country_cd
+        - intel_site_country_nm
+        - geography_cd
+        - geography_nm
+        - geography_short_cd
+        - geography_type_cd
+        - geography_type_nm
+        - sub_geography_cd
+        - sub_geography_nm
+        - create_agent_id
+        - create_dtm
+        - change_agent_id
+        - change_dtm
+  - no_duplicates:
+      name: duplicate_check_intelproducts_location_complete_detail
+      config:
+        meta:
+          description: Duplicate check on building_cd
+          test_category: duplicate_check
+      arguments:
+        column_list:
+        - building_cd
+  - source_count_matches:
+      name: count_check_intelproducts_location_complete_detail
+      config:
+        meta:
+          description: Count check between source and target
+          test_category: count_check
+      # IP SQL uses segregation_type_cd='IP' (strict equality, MDG '' excluded).
+      # Stage segregation = 'IP' only for S4 MDG STAND records WHERE PLANT BETWEEN 4000 AND 6999.
+      arguments:
+        source_count_sql: |
+          SELECT COUNT(*) as source_row_count FROM (
+            SELECT STAND AS building_cd
+            FROM cp_master_data.sap_mdg_s4_ingest.ZDS_STAND_ATTR_TEXT
+            WHERE CAST(PLANT AS INT) BETWEEN 4000 AND 6999
+          )
+  config:
+    meta:
+      domain: Location
+      zone: IP
+      release: R3
+      legacy_or_iao: IAO
+      full_path: cp_master_data.location_ip.intelproducts_location_complete_detail
+  columns:
+  - name: source_system_nm
+    description: Source system name
+    data_type: string
+  - name: building_cd
+    description: Building code (primary key)
+    data_type: string
+    tests:
+    - not_null
+  - name: building_nm
+    description: Building name
+    data_type: string
+  - name: actual_building_type_cd
+    description: Actual building type code
+    data_type: string
+  - name: building_type_cd
+    description: Building type code
+    data_type: string
+  - name: building_type_nm
+    description: Building type name
+    data_type: string
+  - name: building_category_cd
+    description: Building category code
+    data_type: string
+  - name: building_category_nm
+    description: Building category name
+    data_type: string
+  - name: building_street_address_line_one_txt
+    description: Building street address line 1
+    data_type: string
+  - name: building_street_address_line_two_txt
+    description: Building street address line 2
+    data_type: string
+  - name: building_city_nm
+    description: Building city name
+    data_type: string
+  - name: building_country_subdivision_cd
+    description: Building country subdivision code
+    data_type: string
+  - name: building_country_subdivision_nm
+    description: Building country subdivision name
+    data_type: string
+  - name: building_country_cd
+    description: Building country code
+    data_type: string
+  - name: building_country_nm
+    description: Building country name
+    data_type: string
+  - name: building_postal_cd
+    description: Building postal code
+    data_type: string
+  - name: building_addressee_care_of_name
+    description: Building addressee care of name
+    data_type: string
+  - name: building_campus_cd
+    description: Building campus code
+    data_type: string
+  - name: building_effective_start_dt
+    description: Building effective start date
+    data_type: string
+  - name: building_effective_end_dt
+    description: Building effective end date
+    data_type: string
+  - name: building_active_status_cd
+    description: Building active status code
+    data_type: string
+  - name: building_virtual_ind
+    description: Building virtual indicator
+    data_type: string
+  - name: campus_cd
+    description: Campus code
+    data_type: string
+  - name: campus_nm
+    description: Campus name
+    data_type: string
+  - name: campus_effective_start_dt
+    description: Campus effective start date
+    data_type: string
+  - name: campus_effective_end_dt
+    description: Campus effective end date
+    data_type: string
+  - name: campus_street_address_line_one_txt
+    description: Campus street address line 1
+    data_type: string
+  - name: campus_street_address_line_two_txt
+    description: Campus street address line 2
+    data_type: string
+  - name: campus_city_nm
+    description: Campus city name
+    data_type: string
+  - name: campus_postal_cd
+    description: Campus postal code
+    data_type: string
+  - name: campus_country_subdivision_cd
+    description: Campus country subdivision code
+    data_type: string
+  - name: campus_country_subdivision_nm
+    description: Campus country subdivision name
+    data_type: string
+  - name: campus_country_cd
+    description: Campus country code
+    data_type: string
+  - name: campus_country_nm
+    description: Campus country name
+    data_type: string
+  - name: campus_active_status_cd
+    description: Campus active status code
+    data_type: string
+  - name: plant_type_cd
+    description: Plant type code
+    data_type: string
+  - name: campus_create_dtm
+    description: Campus create datetime
+    data_type: string
+  - name: campus_change_dtm
+    description: Campus change datetime
+    data_type: string
+  - name: intel_site_cd
+    description: Intel site code
+    data_type: string
+  - name: intel_site_nm
+    description: Intel site name
+    data_type: string
+  - name: intel_site_effective_start_dt
+    description: Intel site effective start date
+    data_type: string
+  - name: intel_site_effective_end_dt
+    description: Intel site effective end date
+    data_type: string
+  - name: intel_site_virtual_ind
+    description: Intel site virtual indicator
+    data_type: string
+  - name: intel_site_status_cd
+    description: Intel site status code
+    data_type: string
+  - name: intel_site_country_subdivision_cd
+    description: Intel site country subdivision code
+    data_type: string
+  - name: intel_site_country_subdivision_nm
+    description: Intel site country subdivision name
+    data_type: string
+  - name: intel_site_country_cd
+    description: Intel site country code
+    data_type: string
+  - name: intel_site_country_nm
+    description: Intel site country name
+    data_type: string
+  - name: geography_cd
+    description: Geography code
+    data_type: string
+  - name: geography_nm
+    description: Geography name
+    data_type: string
+  - name: geography_short_cd
+    description: Geography short code
+    data_type: string
+  - name: geography_type_cd
+    description: Geography type code
+    data_type: string
+  - name: geography_type_nm
+    description: Geography type name
+    data_type: string
+  - name: sub_geography_cd
+    description: Sub-geography code
+    data_type: string
+  - name: sub_geography_nm
+    description: Sub-geography name
+    data_type: string
+  - name: create_agent_id
+    description: Create agent ID
+    data_type: string
+  - name: create_dtm
+    description: Create datetime
+    data_type: string
+  - name: change_agent_id
+    description: Change agent ID
+    data_type: string
+  - name: change_dtm
+    description: Change datetime
+    data_type: string
